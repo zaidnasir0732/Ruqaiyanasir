@@ -1,0 +1,355 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Awadhi Chicken Biryani — Ruqaiya Kitchen</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="42e34a76d84e7f69===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'champagne-gold': '#D4AF37',
+        'warm-cream': '#F2E8D5',
+        'ivory': '#FAF6EE',
+        'success': '#2E7D32',
+        'on-success': '#FFFFFF',
+        'warning': '#B7791F',
+        'on-warning': '#1F1F1F',
+        'veg': '#1B873F',
+        'non-veg': '#B83227',
+        'light-primary': '#735C00',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D4AF37',
+        'light-on-primary-container': '#554300',
+        'light-secondary': '#785A0F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFD480',
+        'light-on-secondary-container': '#795A10',
+        'light-tertiary': '#645E4F',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#BBB2A0',
+        'light-on-tertiary-container': '#4A4537',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F4',
+        'light-on-background': '#1D1B19',
+        'light-surface': '#FFF8F4',
+        'light-surface-dim': '#DFD9D5',
+        'light-surface-bright': '#FFF8F4',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F9F2EE',
+        'light-surface-container': '#F3EDE9',
+        'light-surface-container-high': '#EDE7E3',
+        'light-surface-container-highest': '#E8E1DD',
+        'light-on-surface': '#1D1B19',
+        'light-surface-variant': '#EDE1CA',
+        'light-on-surface-variant': '#4D4635',
+        'light-outline': '#7F7663',
+        'light-outline-variant': '#D0C5AF',
+        'light-inverse-surface': '#33302D',
+        'light-inverse-on-surface': '#F6EFEB',
+        'light-inverse-primary': '#E9C349',
+        'dark-primary': '#F2CA50',
+        'dark-on-primary': '#3C2F00',
+        'dark-primary-container': '#D4AF37',
+        'dark-on-primary-container': '#554300',
+        'dark-secondary': '#EAC16E',
+        'dark-on-secondary': '#402D00',
+        'dark-secondary-container': '#684B00',
+        'dark-on-secondary-container': '#E5BD6B',
+        'dark-tertiary': '#D7CDBB',
+        'dark-on-tertiary': '#353023',
+        'dark-tertiary-container': '#BBB2A0',
+        'dark-on-tertiary-container': '#4A4537',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#151311',
+        'dark-on-background': '#E8E1DD',
+        'dark-surface': '#151311',
+        'dark-surface-dim': '#151311',
+        'dark-surface-bright': '#3C3936',
+        'dark-surface-container-lowest': '#100E0C',
+        'dark-surface-container-low': '#1D1B19',
+        'dark-surface-container': '#211F1D',
+        'dark-surface-container-high': '#2C2927',
+        'dark-surface-container-highest': '#373432',
+        'dark-on-surface': '#E8E1DD',
+        'dark-surface-variant': '#4D4635',
+        'dark-on-surface-variant': '#D0C5AF',
+        'dark-outline': '#99907C',
+        'dark-outline-variant': '#4D4635',
+        'dark-inverse-surface': '#E8E1DD',
+        'dark-inverse-on-surface': '#33302D',
+        'dark-inverse-primary': '#735C00',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '40px',
+        'section-lg': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '64px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'card-hover': '220ms',
+        'surface-enter': '260ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-hover': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&amp;family=Poppins:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased min-h-screen flex flex-col">
+
+  <!-- Contextual Detail Header -->
+  <header class="sticky top-0 z-40 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant dark:border-dark-outline-variant">
+    <div class="max-w-7xl mx-auto px-gutter-lg h-20 flex items-center justify-between gap-gutter-lg">
+      <a href="../menu/RuqaiyaKitchenMenu.html" class="inline-flex items-center gap-gutter-sm text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary transition duration-state-change">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-lg" class="font-body text-label-lg">Back to Menu</span>
+      </a>
+
+      <span class="font-headline text-title-lg text-light-primary dark:text-dark-primary">Ruqaiya Kitchen</span>
+
+      <a href="../checkout/CartAndCheckout.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+        <span data-design-text-token="label-lg" class="font-body text-label-lg">View Cart</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-lg py-section-sm">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+      <!-- Left: Image Gallery & Ingredients -->
+      <div class="lg:col-span-6 flex flex-col gap-gutter-md">
+        <div class="rounded-xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container">
+          <img id="main-dish-img" src="https://lh3.googleusercontent.com/aida/ALJJyrC36FI79jWLD3_xIDN3HghHWHVV1hPIpSTGd4bjT9aFsRQx1KhVmkVwb7HtyPyHG7AabS9xbb_WD5kqiCMp3H0-ATmSQIjdQrOPR4vMxj421RC4HhL_wphhPSD1_EIyZNHlr035MC5ISAC4bZJDwUNKNJh8hf8XtMmi82rGT-9CszJ8xKgI9v7eACyxMUnSY0PEuDnKKjQdOD3UKAh_5F6YxOPqrXtlbzy-odpX_dcUPrn5p1LBgjfCfVmCiwGC" alt="Awadhi Chicken Dum Biryani" class="w-full h-[380px] object-cover" data-stitch-original-src="73bc99b4b70684a7===../../images/dish_chicken_biryani.jpg">
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-md">
+          <button type="button" onclick="setGallery(&#39;../../images/dish_chicken_biryani.jpg&#39;)" class="rounded-md overflow-hidden border-2 border-champagne-gold">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrC36FI79jWLD3_xIDN3HghHWHVV1hPIpSTGd4bjT9aFsRQx1KhVmkVwb7HtyPyHG7AabS9xbb_WD5kqiCMp3H0-ATmSQIjdQrOPR4vMxj421RC4HhL_wphhPSD1_EIyZNHlr035MC5ISAC4bZJDwUNKNJh8hf8XtMmi82rGT-9CszJ8xKgI9v7eACyxMUnSY0PEuDnKKjQdOD3UKAh_5F6YxOPqrXtlbzy-odpX_dcUPrn5p1LBgjfCfVmCiwGC" alt="Biryani handi view" class="w-full h-24 object-cover" data-stitch-original-src="73bc99b4b70684a7===../../images/dish_chicken_biryani.jpg">
+          </button>
+          <button type="button" onclick="setGallery(&#39;../../images/hero_royal_dastarkhwan.jpg&#39;)" class="rounded-md overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant hover:border-champagne-gold">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCDnVZcv256hyNEJ1davg1zih0PVs9vX6iYVSE5L5LJndAIO7mIEJsRdzdY5nHzdWfUPuz02zW2S1n0ntYW1fJ5UBXPIhbtA3Fj_NB6r39diStcARLH-jEOYcusDsI2AdktT2gNDHT3EeIF9ElZhecU0OO8sAJu2PUqymQVUjYhw6JLiv9KdUo4PS57iijAWaKvcPJEmDuCnIT-Wzry7xU-XJecB56S8hYoVGTY1rf0KHI8igAHjibOXn_4kXDBbJM" alt="Biryani dastarkhwan spread" class="w-full h-24 object-cover" data-stitch-original-src="a190213b4252e1df===../../images/hero_royal_dastarkhwan.jpg">
+          </button>
+          <button type="button" onclick="setGallery(&#39;../../images/dish_tandoori_breads.jpg&#39;)" class="rounded-md overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant hover:border-champagne-gold">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDlDkIgm1UxliwzC-QrDo5KFDeUYpmFUI7M_fPIcRFZuesA2GamLbr6Z94WkTLv1DUi4Q1dP7NT1lXLQvp7HhTwxHolUETrZqkF8SeZnILZTfte7Uatr8m2NM4euxBFVVzg5rTDXRoGbLZR_JzX3yCfKYwj48vZdxJ05-aUX6P6UfSA90hoNeVStr3izpzkyXqtVpF7uKb7oVJ37xzwNXPWGWWvBfxiEiIQsLhhbEOOQ4EMTnTZzbyhRwefoMU" alt="Accompanying breads" class="w-full h-24 object-cover" data-stitch-original-src="3066d7349a7c94a1===../../images/dish_tandoori_breads.jpg">
+          </button>
+        </div>
+
+        <div class="rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Key Ingredients</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Two-year aged Dehraduni basmati rice, bone-in chicken marinated in hung curd, Kashmiri saffron threads steeped in warm milk, caramelized golden birista, fresh mint, kewra water, and whole green cardamom.
+          </p>
+        </div>
+      </div>
+
+      <!-- Right: Customizations & Add to Cart -->
+      <div class="lg:col-span-6 flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-3.5 h-3.5 rounded-sm border border-non-veg flex items-center justify-center"><span class="w-1.5 h-1.5 rounded-full bg-non-veg"></span></span>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-light-primary dark:text-dark-primary">Chef&#39;s Signature • Dum Biryani</span>
+          </div>
+          <h1 data-design-text-token="display-md" class="font-headline text-display-md-mobile md:text-display-md text-light-on-surface dark:text-dark-on-surface">Chicken Biryani</h1>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Sealed in a heavy-bottomed handi on slow charcoal dum so every grain absorbs aromatic saffron and tender spiced chicken juices.
+          </p>
+          <div class="flex items-center gap-gutter-md pt-gutter-xs">
+            <span id="live-price" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-primary dark:text-dark-primary tabular-nums">₹249</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Inclusive of packaging • Taxes at checkout</span>
+          </div>
+        </div>
+
+        <!-- Portion Size -->
+        <div class="flex flex-col gap-gutter-sm">
+          <h2 data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface dark:text-dark-on-surface">Select Portion Size</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+            <button type="button" onclick="selectPortion(249, &#39;Regular (500g)&#39;, this)" class="portion-btn p-gutter-md rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high border-2 border-champagne-gold text-left">
+              <p class="text-title-md text-light-on-surface dark:text-dark-on-surface">Regular</p>
+              <p class="text-body-sm text-light-primary dark:text-dark-primary tabular-nums">₹249 • Serves 1</p>
+            </button>
+            <button type="button" onclick="selectPortion(449, &#39;Royal Handi (900g)&#39;, this)" class="portion-btn p-gutter-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-left">
+              <p class="text-title-md text-light-on-surface dark:text-dark-on-surface">Royal Handi</p>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">₹449 • Serves 2</p>
+            </button>
+            <button type="button" onclick="selectPortion(799, &#39;Family Pack (1.6kg)&#39;, this)" class="portion-btn p-gutter-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-left">
+              <p class="text-title-md text-light-on-surface dark:text-dark-on-surface">Family Pack</p>
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">₹799 • Serves 4</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Spice Level -->
+        <div class="flex flex-col gap-gutter-sm">
+          <h2 data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface dark:text-dark-on-surface">Spice Level</h2>
+          <div class="flex flex-wrap gap-gutter-sm">
+            <button type="button" onclick="selectSpice(this)" class="spice-btn px-gutter-md py-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Mild</button>
+            <button type="button" onclick="selectSpice(this)" class="spice-btn px-gutter-md py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md">Classic Awadhi</button>
+            <button type="button" onclick="selectSpice(this)" class="spice-btn px-gutter-md py-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-label-md">Teekha (Spicy)</button>
+          </div>
+        </div>
+
+        <!-- Add-ons -->
+        <div class="flex flex-col gap-gutter-sm">
+          <h2 data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface dark:text-dark-on-surface">Optional Accompaniments &amp; Add-ons</h2>
+          <div class="flex flex-col gap-gutter-xs">
+            <label class="flex items-center justify-between p-gutter-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
+              <div class="flex items-center gap-gutter-sm">
+                <input type="checkbox" class="addon-check rounded-sm text-champagne-gold focus:ring-champagne-gold" data-price="45" onchange="recalc()">
+                <span class="text-body-md">Burhani Garlic Raita (200ml)</span>
+              </div>
+              <span class="text-label-lg text-light-primary dark:text-dark-primary tabular-nums">+₹45</span>
+            </label>
+            <label class="flex items-center justify-between p-gutter-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
+              <div class="flex items-center gap-gutter-sm">
+                <input type="checkbox" class="addon-check rounded-sm text-champagne-gold focus:ring-champagne-gold" data-price="60" onchange="recalc()">
+                <span class="text-body-md">Extra Saffron Mirchi Ka Salan</span>
+              </div>
+              <span class="text-label-lg text-light-primary dark:text-dark-primary tabular-nums">+₹60</span>
+            </label>
+            <label class="flex items-center justify-between p-gutter-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
+              <div class="flex items-center gap-gutter-sm">
+                <input type="checkbox" class="addon-check rounded-sm text-champagne-gold focus:ring-champagne-gold" data-price="50" onchange="recalc()">
+                <span class="text-body-md">Roasted Cashews &amp; Kishmish Garnish</span>
+              </div>
+              <span class="text-label-lg text-light-primary dark:text-dark-primary tabular-nums">+₹50</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Quantity & Add CTA -->
+        <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-sm">
+          <div class="inline-flex items-center rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container">
+            <button type="button" onclick="stepQty(-1)" class="px-gutter-md py-3 text-title-md">-</button>
+            <span id="detail-qty" class="px-gutter-md text-title-md tabular-nums">1</span>
+            <button type="button" onclick="stepQty(1)" class="px-gutter-md py-3 text-title-md">+</button>
+          </div>
+
+          <a id="detail-add-btn" href="../checkout/CartAndCheckout.html" onclick="commitDetailItem()" class="flex-1 inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 transition duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+            <span id="detail-btn-label" data-design-text-token="label-lg" class="font-body text-label-lg tabular-nums">Add to Cart — ₹249</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let basePrice = 249;
+    let portionName = 'Regular (500g)';
+    let qty = 1;
+
+    function setGallery(src) {
+      document.getElementById('main-dish-img').src = src;
+    }
+
+    function selectPortion(price, label, btn) {
+      basePrice = price;
+      portionName = label;
+      document.querySelectorAll('.portion-btn').forEach(b => {
+        b.className = b === btn
+          ? 'portion-btn p-gutter-md rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high border-2 border-champagne-gold text-left'
+          : 'portion-btn p-gutter-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-left';
+      });
+      recalc();
+    }
+
+    function selectSpice(btn) {
+      document.querySelectorAll('.spice-btn').forEach(b => {
+        b.className = b === btn
+          ? 'spice-btn px-gutter-md py-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md'
+          : 'spice-btn px-gutter-md py-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-label-md';
+      });
+    }
+
+    function stepQty(d) {
+      qty = Math.max(1, qty + d);
+      document.getElementById('detail-qty').textContent = qty;
+      recalc();
+    }
+
+    function getUnitTotal() {
+      let addons = 0;
+      document.querySelectorAll('.addon-check:checked').forEach(c => { addons += Number(c.dataset.price); });
+      return basePrice + addons;
+    }
+
+    function recalc() {
+      const total = getUnitTotal() * qty;
+      document.getElementById('live-price').textContent = '₹' + getUnitTotal();
+      document.getElementById('detail-btn-label').textContent = 'Add to Cart — ₹' + total;
+    }
+
+    function commitDetailItem() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('rk_cart') || '[]');
+        saved.push({ name: 'Chicken Biryani (' + portionName + ')', price: getUnitTotal(), qty });
+        localStorage.setItem('rk_cart', JSON.stringify(saved));
+      } catch (e) {}
+    }
+  </script>
+
+
+</body></html>

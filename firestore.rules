@@ -1,0 +1,214 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'ruqaiyanasir0732@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidMenuItem(data) {
+      return data.keys().hasAll(['id', 'name', 'price', 'cat', 'veg', 'img', 'desc', 'available', 'sortOrder', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'price', 'cat', 'veg', 'img', 'desc', 'ingredients', 'available', 'sortOrder', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.price is number && data.price >= 1 && data.price <= 50000
+        && data.cat in ['Biryani', 'Curries', 'Kebabs', 'Chinese', 'Breads', 'Desserts']
+        && data.veg is bool
+        && data.img is string && data.img.size() <= 1000
+        && data.desc is string && data.desc.size() <= 500
+        && (!('ingredients' in data) || (data.ingredients is string && data.ingredients.size() <= 600))
+        && data.available is bool
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.updatedAt == request.time;
+    }
+
+    function isValidOrderFields(data) {
+      return data.keys().hasAll([
+          'orderCode', 'userId', 'customerName', 'customerPhone', 'deliveryZone', 'deliveryAddress',
+          'items', 'subtotal', 'deliveryFee', 'discount', 'total',
+          'paymentMethod', 'paymentStatus', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderCode', 'userId', 'customerName', 'customerPhone', 'deliveryZone', 'deliveryAddress',
+          'landmark', 'notes', 'items', 'promoCode', 'subtotal', 'deliveryFee', 'discount', 'total',
+          'paymentMethod', 'paymentStatus', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.orderCode) && data.orderCode.size() <= 64
+        && data.userId is string && data.userId.size() <= 128
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120
+        && data.customerPhone is string && data.customerPhone.size() >= 10 && data.customerPhone.size() <= 24
+        && data.customerPhone.matches('^(\\+91[\\-\\s]?)?[6-9]\\d{9}$')
+        && data.deliveryZone in ['South Delhi', 'Central Delhi', 'West & North Delhi']
+        && data.deliveryAddress is string && data.deliveryAddress.size() >= 5 && data.deliveryAddress.size() <= 500
+        && (!('landmark' in data) || (data.landmark is string && data.landmark.size() <= 200))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 32))
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 30
+        && data.items[0] is map
+        && data.subtotal is number && data.subtotal >= 1 && data.subtotal <= 500000
+        && data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 1000
+        && data.discount is number && data.discount >= 0 && data.discount <= 100000
+        && data.total is number && data.total >= 1 && data.total <= 500000
+        && data.paymentMethod in ['razorpay', 'cod']
+        && data.paymentStatus in ['Pending Verification', 'Verified', 'COD Pending Approval', 'COD Approved']
+        && data.status in ['Order Created', 'Pending Approval', 'Confirmed', 'Preparing', 'Out for Delivery', 'Delivered', 'Cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderTracking(data) {
+      return data.keys().hasAll([
+          'orderId', 'orderCode', 'deliveryZone', 'itemCount', 'total',
+          'paymentMethod', 'paymentStatus', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'orderCode', 'deliveryZone', 'itemCount', 'total',
+          'paymentMethod', 'paymentStatus', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.orderId)
+        && isValidId(data.orderCode) && data.orderCode.size() <= 64
+        && data.deliveryZone in ['South Delhi', 'Central Delhi', 'West & North Delhi']
+        && data.itemCount is number && data.itemCount >= 1 && data.itemCount <= 200
+        && data.total is number && data.total >= 1 && data.total <= 500000
+        && data.paymentMethod in ['razorpay', 'cod']
+        && data.paymentStatus in ['Pending Verification', 'Verified', 'COD Pending Approval', 'COD Approved']
+        && data.status in ['Order Created', 'Pending Approval', 'Confirmed', 'Preparing', 'Out for Delivery', 'Delivered', 'Cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidKitchenSettings(data) {
+      return data.keys().hasAll([
+          'openingTime', 'closingTime', 'minOrderValue', 'freeDeliveryThreshold',
+          'southDelhiFee', 'centralDelhiFee', 'westNorthDelhiFee', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'openingTime', 'closingTime', 'minOrderValue', 'freeDeliveryThreshold',
+          'southDelhiFee', 'centralDelhiFee', 'westNorthDelhiFee', 'updatedAt'
+        ])
+        && data.openingTime is string && data.openingTime.size() == 5 && data.openingTime.matches('^\\d{2}:\\d{2}$')
+        && data.closingTime is string && data.closingTime.size() == 5 && data.closingTime.matches('^\\d{2}:\\d{2}$')
+        && data.minOrderValue is number && data.minOrderValue >= 0 && data.minOrderValue <= 10000
+        && data.freeDeliveryThreshold is number && data.freeDeliveryThreshold >= 0 && data.freeDeliveryThreshold <= 50000
+        && data.southDelhiFee is number && data.southDelhiFee >= 0 && data.southDelhiFee <= 500
+        && data.centralDelhiFee is number && data.centralDelhiFee >= 0 && data.centralDelhiFee <= 500
+        && data.westNorthDelhiFee is number && data.westNorthDelhiFee >= 0 && data.westNorthDelhiFee <= 500
+        && data.updatedAt == request.time;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['name', 'phone', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['name', 'phone', 'message', 'status', 'createdAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 24
+        && data.phone.matches('^(\\+91[\\-\\s]?)?[6-9]\\d{9}$')
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 1000
+        && data.status in ['New', 'Resolved']
+        && data.createdAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /menuItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create, update: if isAdmin() && isValidId(itemId) && isValidMenuItem(incoming()) && incoming().id == itemId;
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidId(settingId) && isValidKitchenSettings(incoming());
+      allow delete: if false;
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(orderId)
+        && isValidOrderFields(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().status in ['Order Created', 'Pending Approval']
+        && incoming().paymentStatus in ['Pending Verification', 'COD Pending Approval']
+        && ((!isSignedIn() && incoming().userId == '') || (isSignedIn() && incoming().userId == request.auth.uid));
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrderFields(incoming())
+        && incoming().orderCode == existing().orderCode
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /orderTracking/{orderCode} {
+      allow get: if isValidId(orderCode);
+      allow list: if false;
+      allow create: if isValidId(orderCode)
+        && isValidOrderTracking(incoming())
+        && incoming().orderCode == orderCode
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().status in ['Order Created', 'Pending Approval']
+        && incoming().paymentStatus in ['Pending Verification', 'COD Pending Approval']
+        && existsAfter(/databases/$(database)/documents/orders/$(incoming().orderId));
+      allow update: if isAdmin()
+        && isValidId(orderCode)
+        && isValidOrderTracking(incoming())
+        && incoming().orderId == existing().orderId
+        && incoming().orderCode == existing().orderCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /inquiries/{inquiryId} {
+      allow get: if isAdmin() && isValidId(inquiryId);
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().status == 'New'
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid && isValidId(uid);
+      allow list, create, update, delete: if false;
+    }
+  }
+}

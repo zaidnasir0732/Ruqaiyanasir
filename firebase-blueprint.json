@@ -1,0 +1,386 @@
+{
+  "entities": {
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "A culinary dish offered by Ruqaiya Kitchen in Delhi.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Slug identifier of the dish."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Display name of the dish."
+        },
+        "price": {
+          "type": "number",
+          "description": "Base price in INR."
+        },
+        "cat": {
+          "type": "string",
+          "enum": ["Biryani", "Curries", "Kebabs", "Chinese", "Breads", "Desserts"],
+          "description": "Menu category."
+        },
+        "veg": {
+          "type": "boolean",
+          "description": "True if vegetarian."
+        },
+        "img": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Image URL for the dish."
+        },
+        "desc": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Short culinary description."
+        },
+        "ingredients": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Key ingredients summary for the dish detail page."
+        },
+        "available": {
+          "type": "boolean",
+          "description": "Whether the dish is currently available to order."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Display sort order."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": ["id", "name", "price", "cat", "veg", "img", "desc", "available", "sortOrder", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Full customer order document containing delivery PII and itemized order details.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Public tracking code e.g. RK-DEL-8492."
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Authenticated user UID if signed in, or empty string for guest checkout."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Customer full name."
+        },
+        "customerPhone": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^(\\+91[\\-\\s]?)?[6-9]\\d{9}$",
+          "description": "Indian mobile number."
+        },
+        "deliveryZone": {
+          "type": "string",
+          "enum": ["South Delhi", "Central Delhi", "West & North Delhi"],
+          "description": "Delhi delivery zone."
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500,
+          "description": "Full Delhi delivery address."
+        },
+        "landmark": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional nearest landmark."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional kitchen or delivery instructions."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of ordered dish items (up to 30)."
+        },
+        "promoCode": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Applied promo code if any."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Order subtotal in INR."
+        },
+        "deliveryFee": {
+          "type": "number",
+          "description": "Delivery charge in INR."
+        },
+        "discount": {
+          "type": "number",
+          "description": "Discount amount in INR."
+        },
+        "total": {
+          "type": "number",
+          "description": "Final payable total in INR."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["razorpay", "cod"],
+          "description": "Selected payment method."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Pending Verification", "Verified", "COD Pending Approval", "COD Approved"],
+          "description": "Payment verification state."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Order Created", "Pending Approval", "Confirmed", "Preparing", "Out for Delivery", "Delivered", "Cancelled"],
+          "description": "Order kitchen fulfillment status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "orderCode",
+        "customerName",
+        "customerPhone",
+        "deliveryZone",
+        "deliveryAddress",
+        "items",
+        "subtotal",
+        "deliveryFee",
+        "discount",
+        "total",
+        "paymentMethod",
+        "paymentStatus",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderTracking": {
+      "title": "OrderTracking",
+      "description": "Non-PII public order tracking projection linked atomically to an Order.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID of the parent Order."
+        },
+        "orderCode": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Public tracking code."
+        },
+        "deliveryZone": {
+          "type": "string",
+          "enum": ["South Delhi", "Central Delhi", "West & North Delhi"],
+          "description": "Delhi delivery zone."
+        },
+        "itemCount": {
+          "type": "number",
+          "description": "Total item quantity in the order."
+        },
+        "total": {
+          "type": "number",
+          "description": "Final order total in INR."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["razorpay", "cod"],
+          "description": "Payment method."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Pending Verification", "Verified", "COD Pending Approval", "COD Approved"],
+          "description": "Payment status."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Order Created", "Pending Approval", "Confirmed", "Preparing", "Out for Delivery", "Delivered", "Cancelled"],
+          "description": "Live order status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "orderId",
+        "orderCode",
+        "deliveryZone",
+        "itemCount",
+        "total",
+        "paymentMethod",
+        "paymentStatus",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "KitchenSettings": {
+      "title": "KitchenSettings",
+      "description": "Kitchen operating hours, delivery zone fees, and minimum order thresholds.",
+      "type": "object",
+      "properties": {
+        "openingTime": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{2}:\\d{2}$",
+          "description": "Daily opening time in HH:MM format."
+        },
+        "closingTime": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{2}:\\d{2}$",
+          "description": "Daily closing time in HH:MM format."
+        },
+        "minOrderValue": {
+          "type": "number",
+          "description": "Minimum order value in INR."
+        },
+        "freeDeliveryThreshold": {
+          "type": "number",
+          "description": "Order subtotal threshold for free delivery in INR."
+        },
+        "southDelhiFee": {
+          "type": "number",
+          "description": "South Delhi delivery fee in INR."
+        },
+        "centralDelhiFee": {
+          "type": "number",
+          "description": "Central Delhi delivery fee in INR."
+        },
+        "westNorthDelhiFee": {
+          "type": "number",
+          "description": "West & North Delhi delivery fee in INR."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "openingTime",
+        "closingTime",
+        "minOrderValue",
+        "freeDeliveryThreshold",
+        "southDelhiFee",
+        "centralDelhiFee",
+        "westNorthDelhiFee",
+        "updatedAt"
+      ]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Customer contact inquiry submitted via the Contact & FAQ page.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Sender name."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^(\\+91[\\-\\s]?)?[6-9]\\d{9}$",
+          "description": "Indian mobile number."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000,
+          "description": "Customer inquiry message."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["New", "Resolved"],
+          "description": "Inquiry handling status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["name", "phone", "message", "status", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Ruqaiya Kitchen admin user marker.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Admin email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role name."
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/menuItems/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Publicly readable catalog of dishes; writable only by admins."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders containing delivery PII; readable only by owner or admin."
+    },
+    "/orderTracking/{orderCode}": {
+      "schema": { "$ref": "#/entities/OrderTracking" },
+      "description": "Non-PII order tracking projection readable by order code."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/KitchenSettings" },
+      "description": "Publicly readable kitchen configuration; writable only by admins."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Customer contact inquiries; creatable by visitors, readable/managed only by admins."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role documents checked by security rules."
+    }
+  }
+}

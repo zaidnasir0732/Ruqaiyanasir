@@ -1,0 +1,8 @@
+{
+  "name": "Ruqaiya Kitchen — Royal Mughlai & North Indian Delivery",
+  "description": "Luxury Delhi cloud kitchen serving slow-cooked saffron biryanis, Lucknowi kebabs, North Indian curries, and Indo-Chinese dishes with direct ordering, live tracking, and kitchen management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

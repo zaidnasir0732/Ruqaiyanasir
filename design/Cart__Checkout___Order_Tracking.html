@@ -1,0 +1,439 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cart, Checkout &amp; Order Tracking — Ruqaiya Kitchen</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="42e34a76d84e7f69===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'champagne-gold': '#D4AF37',
+        'warm-cream': '#F2E8D5',
+        'ivory': '#FAF6EE',
+        'success': '#2E7D32',
+        'on-success': '#FFFFFF',
+        'warning': '#B7791F',
+        'on-warning': '#1F1F1F',
+        'veg': '#1B873F',
+        'non-veg': '#B83227',
+        'light-primary': '#735C00',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D4AF37',
+        'light-on-primary-container': '#554300',
+        'light-secondary': '#785A0F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFD480',
+        'light-on-secondary-container': '#795A10',
+        'light-tertiary': '#645E4F',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#BBB2A0',
+        'light-on-tertiary-container': '#4A4537',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F4',
+        'light-on-background': '#1D1B19',
+        'light-surface': '#FFF8F4',
+        'light-surface-dim': '#DFD9D5',
+        'light-surface-bright': '#FFF8F4',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F9F2EE',
+        'light-surface-container': '#F3EDE9',
+        'light-surface-container-high': '#EDE7E3',
+        'light-surface-container-highest': '#E8E1DD',
+        'light-on-surface': '#1D1B19',
+        'light-surface-variant': '#EDE1CA',
+        'light-on-surface-variant': '#4D4635',
+        'light-outline': '#7F7663',
+        'light-outline-variant': '#D0C5AF',
+        'light-inverse-surface': '#33302D',
+        'light-inverse-on-surface': '#F6EFEB',
+        'light-inverse-primary': '#E9C349',
+        'dark-primary': '#F2CA50',
+        'dark-on-primary': '#3C2F00',
+        'dark-primary-container': '#D4AF37',
+        'dark-on-primary-container': '#554300',
+        'dark-secondary': '#EAC16E',
+        'dark-on-secondary': '#402D00',
+        'dark-secondary-container': '#684B00',
+        'dark-on-secondary-container': '#E5BD6B',
+        'dark-tertiary': '#D7CDBB',
+        'dark-on-tertiary': '#353023',
+        'dark-tertiary-container': '#BBB2A0',
+        'dark-on-tertiary-container': '#4A4537',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#151311',
+        'dark-on-background': '#E8E1DD',
+        'dark-surface': '#151311',
+        'dark-surface-dim': '#151311',
+        'dark-surface-bright': '#3C3936',
+        'dark-surface-container-lowest': '#100E0C',
+        'dark-surface-container-low': '#1D1B19',
+        'dark-surface-container': '#211F1D',
+        'dark-surface-container-high': '#2C2927',
+        'dark-surface-container-highest': '#373432',
+        'dark-on-surface': '#E8E1DD',
+        'dark-surface-variant': '#4D4635',
+        'dark-on-surface-variant': '#D0C5AF',
+        'dark-outline': '#99907C',
+        'dark-outline-variant': '#4D4635',
+        'dark-inverse-surface': '#E8E1DD',
+        'dark-inverse-on-surface': '#33302D',
+        'dark-inverse-primary': '#735C00',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '40px',
+        'section-lg': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '64px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'card-hover': '220ms',
+        'surface-enter': '260ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-hover': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&amp;family=Poppins:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased min-h-screen flex flex-col">
+
+  <!-- Top Navigation Shell -->
+  <header class="sticky top-0 z-40 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant dark:border-dark-outline-variant">
+    <div class="max-w-7xl mx-auto px-gutter-lg h-20 flex items-center justify-between gap-gutter-lg">
+      <a href="../home/RuqaiyaKitchenHome.html" class="flex items-center gap-gutter-sm">
+        <span class="w-10 h-10 rounded-full border border-champagne-gold flex items-center justify-center bg-light-surface-container dark:bg-dark-surface-container">
+          <span class="material-symbols-outlined text-light-primary dark:text-dark-primary text-title-lg" aria-hidden="true">restaurant</span>
+        </span>
+        <div class="flex flex-col">
+          <span class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface leading-none">Ruqaiya Kitchen</span>
+          <span class="font-body text-label-sm text-light-primary dark:text-dark-primary">Delhi Cloud Kitchen</span>
+        </div>
+      </a>
+
+      <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-gutter-xl">
+        <a href="../home/RuqaiyaKitchenHome.html" class="font-body text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">Home</a>
+        <a href="../menu/RuqaiyaKitchenMenu.html" class="font-body text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">Full Menu</a>
+        <a href="../dish-detail/DishDetail.html" class="font-body text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">Chef&#39;s Special</a>
+        <a href="../checkout/CartAndCheckout.html" class="font-body text-label-lg text-light-primary dark:text-dark-primary border-b-2 border-champagne-gold py-1">Track Order</a>
+        <a href="../admin/AdminDashboard.html" class="font-body text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">Admin</a>
+      </nav>
+
+      <a href="https://wa.me/919667475104" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface hover:border-champagne-gold">
+        <span class="material-symbols-outlined text-title-md text-light-primary dark:text-dark-primary" aria-hidden="true">chat</span>
+        <span class="font-body text-label-md">+91 9667475104</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-lg py-section-sm flex flex-col gap-section-sm">
+    <!-- Checkout Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+      <!-- Left: Delivery Address & Payment -->
+      <form id="checkout-form" class="lg:col-span-7 flex flex-col gap-gutter-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl">
+        
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="text-label-md text-light-on-surface dark:text-dark-on-surface">Customer Name *</span>
+            <input id="cust-name" type="text" required placeholder="e.g. Zainab Khan" class="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-2.5 text-body-md focus:border-champagne-gold focus:ring-1 focus:ring-champagne-gold">
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="text-label-md text-light-on-surface dark:text-dark-on-surface">Indian Mobile Number *</span>
+            <input id="cust-phone" type="tel" required pattern="^(\+91[\-\s]?)?[6-9]\d{9}$" placeholder="+91 98110 12345" class="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-2.5 text-body-md tabular-nums focus:border-champagne-gold focus:ring-1 focus:ring-champagne-gold">
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="text-label-md text-light-on-surface dark:text-dark-on-surface">Delhi Delivery Zone *</span>
+          <select id="delivery-zone" onchange="renderSummary()" class="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-2.5 text-body-md focus:border-champagne-gold focus:ring-1 focus:ring-champagne-gold">
+            <option value="40">South Delhi (Greater Kailash, Saket, Hauz Khas) — ₹40</option>
+            <option value="50">Central Delhi (Connaught Place, Khan Market, Karol Bagh) — ₹50</option>
+            <option value="60">West &amp; North Delhi (Rajouri Garden, Pitampura, Civil Lines) — ₹60</option>
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="text-label-md text-light-on-surface dark:text-dark-on-surface">Full Delivery Address (Delhi) *</span>
+          <textarea id="cust-address" required rows="2" placeholder="House / Flat No., Building, Block, Locality, New Delhi - PIN" class="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-2.5 text-body-md focus:border-champagne-gold focus:ring-1 focus:ring-champagne-gold"></textarea>
+        </label>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="text-label-md text-light-on-surface dark:text-dark-on-surface">Nearest Landmark</span>
+            <input id="cust-landmark" type="text" placeholder="e.g. Near M Block Market Gate 2" class="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-2.5 text-body-md focus:border-champagne-gold focus:ring-1 focus:ring-champagne-gold">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="text-label-md text-light-on-surface dark:text-dark-on-surface">Kitchen / Delivery Instructions</span>
+            <input id="cust-notes" type="text" placeholder="e.g. Less oil, ring bell once" class="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-2.5 text-body-md focus:border-champagne-gold focus:ring-1 focus:ring-champagne-gold">
+          </label>
+        </div>
+
+        <!-- Payment Method -->
+        <div class="flex flex-col gap-gutter-sm pt-gutter-sm">
+          <h2 class="text-title-md text-light-on-surface dark:text-dark-on-surface">Payment Method</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label class="flex items-center gap-gutter-sm p-gutter-md rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high border border-champagne-gold cursor-pointer">
+              <input type="radio" name="pay_method" value="razorpay" checked class="text-champagne-gold focus:ring-champagne-gold">
+              <div>
+                <p class="text-title-md text-light-on-surface dark:text-dark-on-surface">Razorpay (UPI / Cards / Netbanking)</p>
+                <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Server-verified checkout; no card details stored.</p>
+              </div>
+            </label>
+
+            <label class="flex items-center gap-gutter-sm p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
+              <input type="radio" name="pay_method" value="cod" class="text-champagne-gold focus:ring-champagne-gold">
+              <div>
+                <p class="text-title-md text-light-on-surface dark:text-dark-on-surface">Cash on Delivery</p>
+                <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Subject to restaurant approval on order receipt.</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-sm">
+          <button type="submit" class="flex-1 py-3.5 px-gutter-lg rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg hover:opacity-90 transition duration-state-change">
+            Submit Order Request
+          </button>
+          <a id="whatsapp-order-link" href="https://wa.me/919667475104?text=Hello%20Ruqaiya%20Kitchen%2C%20I%20would%20like%20to%20order%3A%201x%20Chicken%20Biryani%20(%E2%82%B9249)%2C%201x%20Butter%20Chicken%20(%E2%82%B9299).%20Total%3A%20%E2%82%B9588" target="_blank" rel="noopener noreferrer" class="py-3.5 px-gutter-lg rounded-md border border-champagne-gold text-light-primary dark:text-dark-primary text-label-lg hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition duration-state-change">
+            Send Order on WhatsApp
+          </a>
+        </div>
+      </form>
+
+      <!-- Right: Cart Summary -->
+      <aside class="lg:col-span-5 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Order Bag</h2>
+        <div id="checkout-items" class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+            <div>
+              <p class="text-title-md">Chicken Biryani</p>
+              <p class="text-body-sm text-light-primary dark:text-dark-primary tabular-nums">₹249 each</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="stepCart(0, -1)" class="w-7 h-7 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant">-</button>
+              <span class="text-label-lg tabular-nums">1</span>
+              <button type="button" onclick="stepCart(0, 1)" class="w-7 h-7 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant">+</button>
+            </div>
+          </div>
+        
+          <div class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+            <div>
+              <p class="text-title-md">Butter Chicken</p>
+              <p class="text-body-sm text-light-primary dark:text-dark-primary tabular-nums">₹299 each</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="stepCart(1, -1)" class="w-7 h-7 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant">-</button>
+              <span class="text-label-lg tabular-nums">1</span>
+              <button type="button" onclick="stepCart(1, 1)" class="w-7 h-7 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Promo Code -->
+        <div class="flex items-center gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <input id="promo-input" type="text" placeholder="Promo code (try ROYAL10)" class="flex-1 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-2 text-body-sm">
+          <button type="button" onclick="applyPromo()" class="px-gutter-md py-2 rounded-DEFAULT border border-light-outline dark:border-dark-outline text-label-md hover:border-champagne-gold">Apply</button>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant text-body-md">
+          <div class="flex justify-between">
+            <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Subtotal</span>
+            <span id="sum-subtotal" class="tabular-nums">₹548</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Delhi Delivery Charge</span>
+            <span id="sum-delivery" class="tabular-nums">₹40</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Discount</span>
+            <span id="sum-discount" class="text-light-primary dark:text-dark-primary tabular-nums">-₹0</span>
+          </div>
+          <div class="flex justify-between pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant text-title-lg">
+            <span>Final Total</span>
+            <span id="sum-total" class="text-light-primary dark:text-dark-primary tabular-nums">₹588</span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Order Status & Tracking Preview -->
+    <section id="tracking" class="rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+        <div>
+          <p class="text-label-md text-light-primary dark:text-dark-primary">Order Tracking Preview</p>
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+            Order <span id="track-order-id" class="font-mono text-light-primary dark:text-dark-primary">RK-DEL-8492</span>
+          </h2>
+        </div>
+        <span id="track-status-badge" class="px-gutter-md py-1.5 rounded-full bg-warning text-on-warning text-label-md">Awaiting Backend / Restaurant Acceptance</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
+        <div class="p-gutter-md rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high border border-champagne-gold">
+          <p class="text-label-sm text-light-primary dark:text-dark-primary">Step 1</p>
+          <p class="text-title-md">Order Created</p>
+          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Stored in database &amp; verified</p>
+        </div>
+        <div class="p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+          <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Step 2</p>
+          <p class="text-title-md">Kitchen Accepted</p>
+          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Confirmed by Ruqaiya Kitchen</p>
+        </div>
+        <div class="p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+          <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Step 3</p>
+          <p class="text-title-md">Preparing</p>
+          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Freshly cooked &amp; sealed</p>
+        </div>
+        <div class="p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+          <p class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Step 4</p>
+          <p class="text-title-md">Out for Delivery</p>
+          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Dispatched to your Delhi address</p>
+        </div>
+      </div>
+
+      <p id="backend-notice" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        Note: Orders are only marked Confirmed once created in the Supabase backend and verified via Razorpay webhook or approved by the restaurant for Cash on Delivery.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    let cart = [
+      { name: 'Chicken Biryani', price: 249, qty: 1 },
+      { name: 'Butter Chicken', price: 299, qty: 1 }
+    ];
+    let discountPct = 0;
+
+    try {
+      const saved = localStorage.getItem('rk_cart');
+      if (saved) cart = JSON.parse(saved);
+    } catch (e) {}
+
+    function saveCart() {
+      try { localStorage.setItem('rk_cart', JSON.stringify(cart)); } catch (e) {}
+      renderSummary();
+    }
+
+    function stepCart(idx, d) {
+      cart[idx].qty += d;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      saveCart();
+    }
+
+    function applyPromo() {
+      const code = document.getElementById('promo-input').value.trim().toUpperCase();
+      discountPct = code === 'ROYAL10' ? 0.1 : 0;
+      renderSummary();
+    }
+
+    function renderSummary() {
+      const list = document.getElementById('checkout-items');
+      if (cart.length === 0) {
+        list.innerHTML = '<p class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Your cart is empty. <a href="../menu/RuqaiyaKitchenMenu.html" class="text-light-primary dark:text-dark-primary underline">Browse menu</a></p>';
+      } else {
+        list.innerHTML = cart.map((i, idx) => `
+          <div class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+            <div>
+              <p class="text-title-md">${i.name}</p>
+              <p class="text-body-sm text-light-primary dark:text-dark-primary tabular-nums">₹${i.price} each</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="stepCart(${idx}, -1)" class="w-7 h-7 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant">-</button>
+              <span class="text-label-lg tabular-nums">${i.qty}</span>
+              <button type="button" onclick="stepCart(${idx}, 1)" class="w-7 h-7 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const zoneFee = Number(document.getElementById('delivery-zone').value || 40);
+      const delivery = subtotal >= 799 || subtotal === 0 ? 0 : zoneFee;
+      const discount = Math.round(subtotal * discountPct);
+      const total = Math.max(0, subtotal + delivery - discount);
+
+      document.getElementById('sum-subtotal').textContent = '₹' + subtotal;
+      document.getElementById('sum-delivery').textContent = delivery === 0 && subtotal > 0 ? 'Free' : '₹' + delivery;
+      document.getElementById('sum-discount').textContent = '-₹' + discount;
+      document.getElementById('sum-total').textContent = '₹' + total;
+
+      const itemsText = cart.map(i => `${i.qty}x ${i.name} (₹${i.price * i.qty})`).join(', ');
+      const waMsg = encodeURIComponent(`Hello Ruqaiya Kitchen, I would like to order: ${itemsText}. Total: ₹${total}`);
+      document.getElementById('whatsapp-order-link').href = `https://wa.me/919667475104?text=${waMsg}`;
+    }
+
+    document.getElementById('checkout-form').addEventListener('submit', e => {
+      e.preventDefault();
+      document.getElementById('track-status-badge').textContent = 'Pending Backend API & Razorpay Verification';
+      document.getElementById('tracking').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    renderSummary();
+  </script>
+
+
+</body></html>
