@@ -1,434 +1,129 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  collection,
-  doc,
-  limit,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  writeBatch,
-} from 'firebase/firestore';
+import React, { useState } from 'react';
 import { useStore } from '../context/StoreContext';
-import { IMG_BIRYANI, SEED_MENU_ITEMS } from '../data/seedMenu';
-import { ADMIN_EMAIL, OperationType, db, handleFirestoreError } from '../firebase';
-import {
-  DeliveryZone,
-  InquiryRecord,
-  KitchenSettings,
-  MenuCategory,
-  MenuItem,
-  OrderRecord,
-  OrderStatus,
-  PaymentMethod,
-  PaymentStatus,
-} from '../types';
+import { MenuCategory, MenuItem, OrderStatus } from '../types';
 
 type AdminTab = 'overview' | 'menu' | 'orders' | 'settings';
 
-const ORDER_STATUSES: OrderStatus[] = [
-  'Order Created',
-  'Pending Approval',
-  'Confirmed',
-  'Preparing',
-  'Out for Delivery',
-  'Delivered',
-  'Cancelled',
-];
-
-const PAYMENT_STATUSES: PaymentStatus[] = [
-  'Pending Verification',
-  'Verified',
-  'COD Pending Approval',
-  'COD Approved',
-];
-
 export function AdminPage() {
   const {
-    authReady,
-    user,
-    isAdmin,
-    signInWithGoogle,
-    signOutUser,
     navigate,
+    orders,
+    updateOrderStatus,
     menuItems,
-    menuFromFirestore,
-    refreshMenu,
+    setMenuItems,
     kitchenSettings,
-    refreshSettings,
+    updateKitchenSettings,
+    inquiries,
+    resolveInquiry,
     showToast,
   } = useStore();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
-  const [orders, setOrders] = useState<OrderRecord[]>([]);
-  const [inquiries, setInquiries] = useState<InquiryRecord[]>([]);
-  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [showAddDishModal, setShowAddDishModal] = useState(false);
+  const [newDishName, setNewDishName] = useState('');
+  const [newDishCategory, setNewDishCategory] = useState<MenuCategory>('Biryani');
+  const [newDishPrice, setNewDishPrice] = useState('249');
+  const [newDishDesc, setNewDishDesc] = useState('');
+  const [newDishIsVeg, setNewDishIsVeg] = useState(false);
 
-  // Menu editing drafts
-  const [priceDrafts, setPriceDrafts] = useState<Record<string, number>>({});
-  const [availDrafts, setAvailDrafts] = useState<Record<string, boolean>>({});
-  const [savingDishId, setSavingDishId] = useState<string | null>(null);
-  const [seedingMenu, setSeedingMenu] = useState(false);
+  // Settings form state
+  const [openTime, setOpenTime] = useState(kitchenSettings.openingTime);
+  const [closeTime, setCloseTime] = useState(kitchenSettings.closingTime);
+  const [minOrder, setMinOrder] = useState(String(kitchenSettings.minOrderValue));
+  const [freeDeliveryThreshold, setFreeDeliveryThreshold] = useState(
+    String(kitchenSettings.freeDeliveryThreshold)
+  );
+  const [southFee, setSouthFee] = useState(String(kitchenSettings.southDelhiFee));
+  const [centralFee, setCentralFee] = useState(String(kitchenSettings.centralDelhiFee));
+  const [westNorthFee, setWestNorthFee] = useState(String(kitchenSettings.westNorthDelhiFee));
 
-  // Add New Dish state
-  const [showAddDish, setShowAddDish] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newCat, setNewCat] = useState<MenuCategory>('Biryani');
-  const [newPrice, setNewPrice] = useState(249);
-  const [newVeg, setNewVeg] = useState(false);
-  const [newDesc, setNewDesc] = useState('');
-  const [addingDish, setAddingDish] = useState(false);
+  // Metrics
+  const totalRevenue = orders.reduce((sum, o) => sum + (o.total || 0), 0);
+  const totalOrdersCount = orders.length;
 
-  // Settings draft
-  const [settingsDraft, setSettingsDraft] = useState<KitchenSettings>(kitchenSettings);
-  const [savingSettings, setSavingSettings] = useState(false);
-
-  useEffect(() => {
-    setSettingsDraft(kitchenSettings);
-  }, [kitchenSettings]);
-
-  useEffect(() => {
-    const pMap: Record<string, number> = {};
-    const aMap: Record<string, boolean> = {};
-    menuItems.forEach((m) => {
-      pMap[m.id] = m.price;
-      aMap[m.id] = m.available;
-    });
-    setPriceDrafts(pMap);
-    setAvailDrafts(aMap);
-  }, [menuItems]);
-
-  useEffect(() => {
-    if (!authReady || !isAdmin) {
-      setOrders([]);
-      setInquiries([]);
-      return;
-    }
-
-    setOrdersLoading(true);
-    const ordersQuery = query(
-      collection(db, 'orders'),
-      orderBy('createdAt', 'desc'),
-      limit(50)
-    );
-
-    const unsubOrders = onSnapshot(
-      ordersQuery,
-      (snap) => {
-        const list: OrderRecord[] = snap.docs.map((d) => {
-          const data = d.data();
-          return {
-            id: d.id,
-            orderCode: String(data.orderCode || ''),
-            userId: String(data.userId || ''),
-            customerName: String(data.customerName || ''),
-            customerPhone: String(data.customerPhone || ''),
-            deliveryZone: (data.deliveryZone as DeliveryZone) || 'South Delhi',
-            deliveryAddress: String(data.deliveryAddress || ''),
-            landmark: data.landmark ? String(data.landmark) : undefined,
-            notes: data.notes ? String(data.notes) : undefined,
-            items: Array.isArray(data.items) ? data.items : [],
-            promoCode: data.promoCode ? String(data.promoCode) : undefined,
-            subtotal: Number(data.subtotal || 0),
-            deliveryFee: Number(data.deliveryFee || 0),
-            discount: Number(data.discount || 0),
-            total: Number(data.total || 0),
-            paymentMethod: (data.paymentMethod as PaymentMethod) || 'razorpay',
-            paymentStatus: (data.paymentStatus as PaymentStatus) || 'Pending Verification',
-            status: (data.status as OrderStatus) || 'Order Created',
-            createdAt: data.createdAt,
-            updatedAt: data.updatedAt,
-          };
-        });
-        setOrders(list);
-        setOrdersLoading(false);
-      },
-      (error) => {
-        setOrdersLoading(false);
-        handleFirestoreError(error, OperationType.LIST, 'orders');
-      }
-    );
-
-    const inquiriesQuery = query(
-      collection(db, 'inquiries'),
-      orderBy('createdAt', 'desc'),
-      limit(25)
-    );
-
-    const unsubInquiries = onSnapshot(
-      inquiriesQuery,
-      (snap) => {
-        const list: InquiryRecord[] = snap.docs.map((d) => {
-          const data = d.data();
-          return {
-            id: d.id,
-            name: String(data.name || ''),
-            phone: String(data.phone || ''),
-            message: String(data.message || ''),
-            status: data.status === 'Resolved' ? 'Resolved' : 'New',
-            createdAt: data.createdAt,
-          };
-        });
-        setInquiries(list);
-      },
-      (error) => {
-        handleFirestoreError(error, OperationType.LIST, 'inquiries');
-      }
-    );
-
-    return () => {
-      unsubOrders();
-      unsubInquiries();
-    };
-  }, [authReady, isAdmin]);
-
-  const kpis = useMemo(() => {
-    const activeOrders = orders.filter((o) => o.status !== 'Cancelled');
-    const revenue = activeOrders.reduce((s, o) => s + o.total, 0);
-    const dishCounts: Record<string, number> = {};
-    activeOrders.forEach((o) => {
+  const topDishName = React.useMemo(() => {
+    const counts: Record<string, number> = {};
+    orders.forEach((o) => {
       o.items.forEach((it) => {
-        const baseName = it.name.split(' (')[0];
-        dishCounts[baseName] = (dishCounts[baseName] || 0) + (it.qty || 1);
+        counts[it.name] = (counts[it.name] || 0) + it.qty;
       });
     });
-    const topDishEntry = Object.entries(dishCounts).sort((a, b) => b[1] - a[1])[0];
-    return {
-      revenue,
-      totalOrders: orders.length,
-      topDish: topDishEntry ? topDishEntry[0] : 'Chicken Biryani',
-    };
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    return sorted.length > 0 ? sorted[0][0] : 'Chicken Biryani';
   }, [orders]);
 
-  const handleSeedMenu = async () => {
-    setSeedingMenu(true);
-    try {
-      const batch = writeBatch(db);
-      SEED_MENU_ITEMS.forEach((item) => {
-        batch.set(doc(db, 'menuItems', item.id), {
-          id: item.id,
-          name: item.name,
-          price: item.price,
-          cat: item.cat,
-          veg: item.veg,
-          img: item.img,
-          desc: item.desc,
-          ingredients: item.ingredients || '',
-          available: item.available,
-          sortOrder: item.sortOrder,
-          updatedAt: serverTimestamp(),
-        });
-      });
-      await batch.commit();
-      await refreshMenu();
-      showToast('Synced 21 dishes to Firestore catalog');
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, 'menuItems');
-    } finally {
-      setSeedingMenu(false);
-    }
-  };
+  const activeDelhiZonesCount = React.useMemo(() => {
+    const zones = new Set(orders.map((o) => o.deliveryZone));
+    return zones.size > 0 ? zones.size : 3;
+  }, [orders]);
 
-  const handleSaveDishRow = async (item: MenuItem) => {
-    setSavingDishId(item.id);
-    const nextPrice = Math.max(1, Math.min(50000, Number(priceDrafts[item.id] ?? item.price)));
-    const nextAvail = availDrafts[item.id] ?? item.available;
-    try {
-      await setDoc(doc(db, 'menuItems', item.id), {
-        id: item.id,
-        name: item.name,
-        price: nextPrice,
-        cat: item.cat,
-        veg: item.veg,
-        img: item.img,
-        desc: item.desc,
-        ingredients: item.ingredients || '',
-        available: nextAvail,
-        sortOrder: item.sortOrder,
-        updatedAt: serverTimestamp(),
-      });
-      await refreshMenu();
-      showToast(`Updated ${item.name}`);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `menuItems/${item.id}`);
-    } finally {
-      setSavingDishId(null);
-    }
-  };
-
-  const handleCreateDish = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanName = newName.trim();
-    const slug = cleanName
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-      .slice(0, 80);
-    if (!slug || cleanName.length < 2) return;
-
-    setAddingDish(true);
-    try {
-      await setDoc(doc(db, 'menuItems', slug), {
-        id: slug,
-        name: cleanName.slice(0, 100),
-        price: Math.max(1, Math.min(50000, Number(newPrice))),
-        cat: newCat,
-        veg: newVeg,
-        img: IMG_BIRYANI,
-        desc: newDesc.trim().slice(0, 500) || 'Freshly prepared to order in Ruqaiya Kitchen.',
-        available: true,
-        sortOrder: menuItems.length + 1,
-        updatedAt: serverTimestamp(),
-      });
-      setNewName('');
-      setNewDesc('');
-      setNewPrice(249);
-      setShowAddDish(false);
-      await refreshMenu();
-      showToast(`Added ${cleanName} to menu`);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `menuItems/${slug}`);
-    } finally {
-      setAddingDish(false);
-    }
-  };
-
-  const handleUpdateOrder = async (
-    order: OrderRecord,
-    nextStatus: OrderStatus,
-    nextPaymentStatus: PaymentStatus
-  ) => {
-    try {
-      const batch = writeBatch(db);
-      batch.update(doc(db, 'orders', order.id), {
-        status: nextStatus,
-        paymentStatus: nextPaymentStatus,
-        updatedAt: serverTimestamp(),
-      });
-      batch.update(doc(db, 'orderTracking', order.orderCode), {
-        status: nextStatus,
-        paymentStatus: nextPaymentStatus,
-        updatedAt: serverTimestamp(),
-      });
-      await batch.commit();
-      showToast(`Order ${order.orderCode} updated to ${nextStatus}`);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `orders/${order.id}`);
-    }
-  };
-
-  const handleSaveSettings = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSavingSettings(true);
-    try {
-      await setDoc(doc(db, 'settings', 'kitchen'), {
-        openingTime: settingsDraft.openingTime,
-        closingTime: settingsDraft.closingTime,
-        minOrderValue: Number(settingsDraft.minOrderValue),
-        freeDeliveryThreshold: Number(settingsDraft.freeDeliveryThreshold),
-        southDelhiFee: Number(settingsDraft.southDelhiFee),
-        centralDelhiFee: Number(settingsDraft.centralDelhiFee),
-        westNorthDelhiFee: Number(settingsDraft.westNorthDelhiFee),
-        updatedAt: serverTimestamp(),
-      });
-      await refreshSettings();
-      showToast('Kitchen settings saved');
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, 'settings/kitchen');
-    } finally {
-      setSavingSettings(false);
-    }
-  };
-
-  const handleResolveInquiry = async (id: string, nextStatus: 'New' | 'Resolved') => {
-    try {
-      await updateDoc(doc(db, 'inquiries', id), { status: nextStatus });
-      showToast(`Inquiry marked ${nextStatus}`);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `inquiries/${id}`);
-    }
-  };
-
-  if (!authReady) {
-    return (
-      <div className="flex-1 flex items-center justify-center p-gutter-xl">
-        <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          Verifying admin session...
-        </p>
-      </div>
+  const handlePriceChange = (dishId: string, newPriceStr: string) => {
+    const val = parseInt(newPriceStr, 10);
+    if (isNaN(val) || val < 0) return;
+    setMenuItems((prev) =>
+      prev.map((item) => (item.id === dishId ? { ...item, price: val } : item))
     );
-  }
+  };
 
-  if (!user || !isAdmin) {
-    return (
-      <div className="flex-1 max-w-xl w-full mx-auto px-gutter-lg py-section-lg flex flex-col justify-center">
-        <div className="rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-md">
-          <div className="flex items-center gap-gutter-sm">
-            <span
-              className="material-symbols-outlined text-light-primary dark:text-dark-primary text-headline-md"
-              aria-hidden="true"
-            >
-              shield_lock
-            </span>
-            <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-              Ruqaiya Kitchen Admin Console
-            </h1>
-          </div>
-
-          {!user ? (
-            <>
-              <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Sign in with the authorized Ruqaiya Kitchen Google account ({ADMIN_EMAIL}) to manage menu pricing, live Delhi orders, and delivery zone settings.
-              </p>
-              <div className="flex flex-wrap gap-gutter-md pt-2">
-                <button
-                  type="button"
-                  onClick={() => void signInWithGoogle()}
-                  className="px-gutter-lg py-3 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg hover:opacity-90 cursor-pointer"
-                >
-                  Sign in with Google
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('home')}
-                  className="px-gutter-lg py-3 rounded-md border border-light-outline dark:border-dark-outline text-label-lg hover:border-champagne-gold cursor-pointer"
-                >
-                  Back to Storefront
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Signed in as <strong className="text-dark-on-surface">{user.email}</strong>. This account does not have Ruqaiya Kitchen admin permissions.
-              </p>
-              <div className="flex flex-wrap gap-gutter-md pt-2">
-                <button
-                  type="button"
-                  onClick={() => void signOutUser()}
-                  className="px-gutter-lg py-3 rounded-md border border-champagne-gold text-light-primary dark:text-dark-primary text-label-lg cursor-pointer"
-                >
-                  Sign Out
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('home')}
-                  className="px-gutter-lg py-3 rounded-md border border-light-outline dark:border-dark-outline text-label-lg cursor-pointer"
-                >
-                  Back to Storefront
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
+  const handleAvailabilityToggle = (dishId: string) => {
+    setMenuItems((prev) =>
+      prev.map((item) => {
+        if (item.id === dishId) {
+          const nextVal = !item.available;
+          showToast(`${item.name} is now ${nextVal ? 'Available' : 'Sold Out'}`);
+          return { ...item, available: nextVal };
+        }
+        return item;
+      })
     );
-  }
+  };
+
+  const handleAddDish = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newDishName.trim()) {
+      showToast('Please enter a dish name');
+      return;
+    }
+    const priceNum = parseInt(newDishPrice, 10) || 199;
+    const newDish: MenuItem = {
+      id: `dish_${Date.now()}`,
+      name: newDishName.trim(),
+      cat: newDishCategory,
+      price: priceNum,
+      desc: newDishDesc.trim() || 'Freshly prepared specialty by Ruqaiya Kitchen chefs.',
+      img:
+        newDishCategory === 'Biryani'
+          ? 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=800&auto=format&fit=crop&q=80'
+          : 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=800&auto=format&fit=crop&q=80',
+      veg: newDishIsVeg,
+      available: true,
+      sortOrder: menuItems.length + 1,
+    };
+
+    setMenuItems((prev) => [newDish, ...prev]);
+    showToast(`Added "${newDish.name}" to menu`);
+    setNewDishName('');
+    setNewDishDesc('');
+    setShowAddDishModal(false);
+  };
+
+  const handleSaveSettings = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateKitchenSettings({
+      ...kitchenSettings,
+      openingTime: openTime,
+      closingTime: closeTime,
+      minOrderValue: parseInt(minOrder, 10) || 199,
+      freeDeliveryThreshold: parseInt(freeDeliveryThreshold, 10) || 799,
+      southDelhiFee: parseInt(southFee, 10) || 40,
+      centralDelhiFee: parseInt(centralFee, 10) || 50,
+      westNorthDelhiFee: parseInt(westNorthFee, 10) || 60,
+    });
+    showToast('Kitchen hours & delivery settings updated');
+  };
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row">
+    <div className="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased min-h-screen flex flex-col lg:flex-row">
       {/* Admin Sidebar */}
       <aside className="lg:w-64 shrink-0 bg-light-surface-container-low dark:bg-dark-surface-container-low border-b lg:border-b-0 lg:border-r border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-lg">
         <div className="flex flex-col gap-gutter-lg">
@@ -441,68 +136,85 @@ export function AdminPage() {
                 Admin Console
               </p>
             </div>
-            <span className="w-2.5 h-2.5 rounded-full bg-success" title="Kitchen Online" />
+            <span className="w-2.5 h-2.5 rounded-full bg-success animate-pulse" title="Kitchen Online" />
           </div>
 
-          <nav className="flex lg:flex-col gap-gutter-xs overflow-x-auto">
-            {(
-              [
-                { id: 'overview', icon: 'dashboard', label: 'Overview' },
-                { id: 'menu', icon: 'restaurant_menu', label: 'Menu & Prices' },
-                { id: 'orders', icon: 'receipt_long', label: 'Orders' },
-                { id: 'settings', icon: 'local_shipping', label: 'Delivery & Hours' },
-              ] as { id: AdminTab; icon: string; label: string }[]
-            ).map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-label-lg text-left whitespace-nowrap shrink-0 cursor-pointer ${
-                    active
-                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                    {tab.icon}
-                  </span>
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
+          <nav className="flex lg:flex-col gap-gutter-xs overflow-x-auto pb-2 lg:pb-0" aria-label="Admin tabs">
+            <button
+              type="button"
+              onClick={() => setActiveTab('overview')}
+              className={`flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-label-lg text-left whitespace-nowrap cursor-pointer transition ${
+                activeTab === 'overview'
+                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold'
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+              }`}
+            >
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                dashboard
+              </span>
+              Overview
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('menu')}
+              className={`flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-label-lg text-left whitespace-nowrap cursor-pointer transition ${
+                activeTab === 'menu'
+                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold'
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+              }`}
+            >
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                restaurant_menu
+              </span>
+              Menu &amp; Prices
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('orders')}
+              className={`flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-label-lg text-left whitespace-nowrap cursor-pointer transition ${
+                activeTab === 'orders'
+                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold'
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+              }`}
+            >
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                receipt_long
+              </span>
+              Orders ({orders.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('settings')}
+              className={`flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-label-lg text-left whitespace-nowrap cursor-pointer transition ${
+                activeTab === 'settings'
+                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold'
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+              }`}
+            >
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                local_shipping
+              </span>
+              Delivery &amp; Hours
+            </button>
           </nav>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={() => navigate('home')}
-            className="inline-flex items-center gap-gutter-sm text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-              arrow_back
-            </span>
-            <span>Back to Storefront</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => void signOutUser()}
-            className="inline-flex items-center gap-gutter-sm text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-dark-error cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-              logout
-            </span>
-            <span>Sign Out ({user.email})</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => navigate('home')}
+          className="inline-flex items-center gap-gutter-sm text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary transition cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+            arrow_back
+          </span>
+          Back to Storefront
+        </button>
       </aside>
 
       {/* Main Admin Content */}
-      <main className="flex-1 p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-xl">
+      <main className="flex-1 p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-xl overflow-y-auto">
         {/* Security Notice */}
-        <div className="rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-champagne-gold px-gutter-md py-3 flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div className="rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-champagne-gold px-gutter-md py-3 flex flex-wrap items-center justify-between gap-gutter-sm shadow-xs">
           <div className="flex items-center gap-gutter-sm">
             <span
               className="material-symbols-outlined text-light-primary dark:text-dark-primary"
@@ -511,38 +223,25 @@ export function AdminPage() {
               shield_lock
             </span>
             <span className="text-body-sm">
-              Protected Admin View — Secured via Firebase Auth &amp; Firestore Role Rules.
+              Protected Admin View — Kitchen operations &amp; Delhi dispatch console.
             </span>
           </div>
-          <span className="text-label-sm font-mono text-light-primary dark:text-dark-primary">
+          <span className="text-label-sm font-mono text-light-primary dark:text-dark-primary font-semibold">
             DELHI CLOUD KITCHEN
           </span>
         </div>
 
-        {/* Tab: Overview */}
+        {/* Tab 1: Overview */}
         {activeTab === 'overview' && (
           <section className="flex flex-col gap-gutter-lg">
-            <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-              <h1 className="font-headline text-headline-lg">Kitchen Performance</h1>
-              {!menuFromFirestore && (
-                <button
-                  type="button"
-                  disabled={seedingMenu}
-                  onClick={handleSeedMenu}
-                  className="px-gutter-md py-2 rounded-md border border-champagne-gold text-dark-primary text-label-md hover:bg-dark-surface-container-high cursor-pointer disabled:opacity-50"
-                >
-                  {seedingMenu ? 'Syncing Catalog...' : 'Sync 21 Default Dishes to Database'}
-                </button>
-              )}
-            </div>
-
+            <h1 className="font-headline text-headline-lg">Kitchen Performance</h1>
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md">
               <div className="p-gutter-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
                 <p className="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Total Order Revenue
+                  Total Revenue
                 </p>
                 <p className="font-headline text-headline-lg text-light-primary dark:text-dark-primary tabular-nums mt-1">
-                  ₹{kpis.revenue.toLocaleString('en-IN')}
+                  ₹{totalRevenue.toLocaleString('en-IN')}
                 </p>
               </div>
               <div className="p-gutter-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
@@ -550,7 +249,7 @@ export function AdminPage() {
                   Total Orders
                 </p>
                 <p className="font-headline text-headline-lg tabular-nums mt-1">
-                  {kpis.totalOrders}
+                  {totalOrdersCount}
                 </p>
               </div>
               <div className="p-gutter-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
@@ -558,54 +257,72 @@ export function AdminPage() {
                   Top Dish
                 </p>
                 <p className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface mt-1 truncate">
-                  {kpis.topDish}
+                  {topDishName}
                 </p>
               </div>
               <div className="p-gutter-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
                 <p className="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   Active Delhi Zones
                 </p>
-                <p className="font-headline text-headline-lg tabular-nums mt-1">3</p>
+                <p className="font-headline text-headline-lg tabular-nums mt-1">
+                  {activeDelhiZonesCount}
+                </p>
               </div>
             </div>
 
-            {/* Customer Inquiries */}
-            <div className="flex flex-col gap-gutter-md pt-gutter-md">
-              <h2 className="font-headline text-headline-md">Recent Customer Inquiries</h2>
+            {/* Inquiries Section */}
+            <div className="mt-4 flex flex-col gap-gutter-md">
+              <div className="flex items-center justify-between">
+                <h2 className="font-headline text-headline-md">Customer Inquiries &amp; Catering</h2>
+                <span className="text-label-sm font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {inquiries.length} received
+                </span>
+              </div>
               {inquiries.length === 0 ? (
-                <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  No customer inquiries received yet.
-                </p>
+                <div className="p-gutter-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-center text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  No pending inquiries.
+                </div>
               ) : (
                 <div className="overflow-x-auto rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container">
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        <th className="p-gutter-md">Sender</th>
+                        <th className="p-gutter-md">Customer</th>
                         <th className="p-gutter-md">Phone</th>
                         <th className="p-gutter-md">Message</th>
-                        <th className="p-gutter-md">Status</th>
+                        <th className="p-gutter-md">Date</th>
+                        <th className="p-gutter-md">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant text-body-md">
                       {inquiries.map((inq) => (
                         <tr key={inq.id}>
-                          <td className="p-gutter-md">{inq.name}</td>
-                          <td className="p-gutter-md tabular-nums">{inq.phone}</td>
-                          <td className="p-gutter-md max-w-md">{inq.message}</td>
+                          <td className="p-gutter-md font-semibold">{inq.name}</td>
+                          <td className="p-gutter-md font-mono text-light-primary dark:text-dark-primary">
+                            <a href={`tel:${inq.phone}`} className="hover:underline">
+                              {inq.phone}
+                            </a>
+                          </td>
+                          <td className="p-gutter-md max-w-xs">{inq.message}</td>
+                          <td className="p-gutter-md text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            {new Date(inq.createdAt).toLocaleDateString('en-IN', {
+                              month: 'short',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </td>
                           <td className="p-gutter-md">
                             <button
                               type="button"
-                              onClick={() =>
-                                void handleResolveInquiry(
-                                  inq.id,
-                                  inq.status === 'New' ? 'Resolved' : 'New'
-                                )
-                              }
-                              className={`px-3 py-1 rounded-DEFAULT text-label-sm cursor-pointer ${
+                              onClick={() => {
+                                resolveInquiry(inq.id);
+                                showToast(`Inquiry marked as ${inq.status === 'New' ? 'Resolved' : 'New'}`);
+                              }}
+                              className={`px-3 py-1 rounded-sm text-label-sm font-medium cursor-pointer transition ${
                                 inq.status === 'Resolved'
-                                  ? 'bg-success text-on-success'
-                                  : 'bg-warning text-on-warning'
+                                  ? 'bg-success/20 text-success border border-success/40'
+                                  : 'bg-warning/20 text-warning border border-warning/40'
                               }`}
                             >
                               {inq.status}
@@ -621,50 +338,331 @@ export function AdminPage() {
           </section>
         )}
 
-        {/* Tab: Menu & Prices */}
+        {/* Tab 2: Menu & Prices */}
         {activeTab === 'menu' && (
           <section className="flex flex-col gap-gutter-lg">
             <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-              <h2 className="font-headline text-headline-lg">Menu, Prices &amp; Availability</h2>
-              <div className="flex flex-wrap gap-gutter-sm">
-                {!menuFromFirestore && (
-                  <button
-                    type="button"
-                    disabled={seedingMenu}
-                    onClick={handleSeedMenu}
-                    className="px-gutter-md py-2.5 rounded-md border border-champagne-gold text-dark-primary text-label-md cursor-pointer disabled:opacity-50"
-                  >
-                    {seedingMenu ? 'Syncing...' : 'Sync Default Catalog'}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setShowAddDish((v) => !v)}
-                  className="px-gutter-md py-2.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg whitespace-nowrap cursor-pointer"
-                >
-                  {showAddDish ? 'Cancel' : '+ Add New Dish'}
-                </button>
+              <div>
+                <h2 className="font-headline text-headline-lg">Menu, Prices &amp; Availability</h2>
+                <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
+                  Update dish pricing in real time or toggle out-of-stock items.
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => setShowAddDishModal(true)}
+                className="px-gutter-md py-2.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg font-semibold hover:opacity-90 transition cursor-pointer"
+              >
+                + Add New Dish
+              </button>
             </div>
 
-            {showAddDish && (
-              <form
-                onSubmit={handleCreateDish}
-                className="p-gutter-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-champagne-gold grid grid-cols-1 md:grid-cols-2 gap-gutter-md"
+            <div className="overflow-x-auto rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container shadow-xs">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <th className="p-gutter-md">Dish</th>
+                    <th className="p-gutter-md">Category</th>
+                    <th className="p-gutter-md">Type</th>
+                    <th className="p-gutter-md">Price (₹)</th>
+                    <th className="p-gutter-md">Available</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant text-body-md">
+                  {menuItems.map((item) => (
+                    <tr key={item.id} className="hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors">
+                      <td className="p-gutter-md font-medium">
+                        <div className="flex items-center gap-2">
+                          <span>{item.name}</span>
+                        </div>
+                      </td>
+                      <td className="p-gutter-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {item.cat}
+                      </td>
+                      <td className="p-gutter-md">
+                        <span
+                          className={`inline-flex items-center gap-1 text-label-sm font-semibold ${
+                            item.veg ? 'text-veg' : 'text-non-veg'
+                          }`}
+                        >
+                          <span
+                            className={`w-2 h-2 rounded-full ${
+                              item.veg ? 'bg-veg' : 'bg-non-veg'
+                            }`}
+                          />
+                          {item.veg ? 'Veg' : 'Non-Veg'}
+                        </span>
+                      </td>
+                      <td className="p-gutter-md">
+                        <div className="flex items-center gap-1">
+                          <span className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            ₹
+                          </span>
+                          <input
+                            type="number"
+                            value={item.price}
+                            onChange={(e) => handlePriceChange(item.id, e.target.value)}
+                            className="w-24 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-2.5 py-1 tabular-nums focus:border-champagne-gold focus:outline-none"
+                          />
+                        </div>
+                      </td>
+                      <td className="p-gutter-md">
+                        <label className="inline-flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={item.available}
+                            onChange={() => handleAvailabilityToggle(item.id)}
+                            className="w-4 h-4 rounded-sm text-champagne-gold accent-champagne-gold cursor-pointer"
+                          />
+                          <span
+                            className={`text-label-sm ${
+                              item.available
+                                ? 'text-success font-semibold'
+                                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                            }`}
+                          >
+                            {item.available ? 'In Stock' : 'Out of Stock'}
+                          </span>
+                        </label>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* Tab 3: Orders */}
+        {activeTab === 'orders' && (
+          <section className="flex flex-col gap-gutter-lg">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-headline text-headline-lg">Live Delhi Orders</h2>
+                <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
+                  Update preparation status to notify customer order tracking.
+                </p>
+              </div>
+              <span className="text-label-md font-mono text-light-primary dark:text-dark-primary">
+                {orders.length} Active
+              </span>
+            </div>
+
+            <div className="overflow-x-auto rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container shadow-xs">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <th className="p-gutter-md">Order ID</th>
+                    <th className="p-gutter-md">Customer &amp; Zone</th>
+                    <th className="p-gutter-md">Items Ordered</th>
+                    <th className="p-gutter-md">Payment</th>
+                    <th className="p-gutter-md">Total</th>
+                    <th className="p-gutter-md">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant text-body-md">
+                  {orders.map((ord) => (
+                    <tr key={ord.orderCode} className="hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors">
+                      <td className="p-gutter-md font-mono text-light-primary dark:text-dark-primary font-semibold whitespace-nowrap">
+                        {ord.orderCode}
+                      </td>
+                      <td className="p-gutter-md">
+                        <div className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+                          {ord.customerName}
+                        </div>
+                        <div className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          {ord.deliveryZone} • {ord.customerPhone}
+                        </div>
+                        <div className="text-body-xs text-light-on-surface-variant/80 dark:text-dark-on-surface-variant/80 truncate max-w-xs">
+                          {ord.deliveryAddress}
+                        </div>
+                      </td>
+                      <td className="p-gutter-md text-body-sm">
+                        <ul className="list-disc list-inside space-y-0.5">
+                          {ord.items.map((it, idx) => (
+                            <li key={idx} className="truncate max-w-[200px]">
+                              {it.qty}x {it.name}
+                            </li>
+                          ))}
+                        </ul>
+                      </td>
+                      <td className="p-gutter-md whitespace-nowrap">
+                        <div className="text-body-sm font-medium">
+                          {ord.paymentMethod === 'razorpay' ? 'Razorpay UPI' : 'Cash on Delivery'}
+                        </div>
+                        <span
+                          className={`text-label-sm inline-block px-1.5 py-0.5 rounded-xs mt-0.5 ${
+                            ord.paymentStatus === 'Verified' || ord.paymentStatus === 'COD Approved'
+                              ? 'bg-success/20 text-success'
+                              : 'bg-warning/20 text-warning'
+                          }`}
+                        >
+                          {ord.paymentStatus}
+                        </span>
+                      </td>
+                      <td className="p-gutter-md font-bold tabular-nums text-light-primary dark:text-dark-primary whitespace-nowrap">
+                        ₹{ord.total}
+                      </td>
+                      <td className="p-gutter-md whitespace-nowrap">
+                        <select
+                          value={ord.status}
+                          onChange={(e) => {
+                            const newStatus = e.target.value as OrderStatus;
+                            updateOrderStatus(ord.orderCode, newStatus);
+                            showToast(`Order ${ord.orderCode} updated to ${newStatus}`);
+                          }}
+                          className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 text-body-sm font-medium focus:border-champagne-gold focus:outline-none cursor-pointer"
+                        >
+                          <option value="Pending Approval">Pending Approval</option>
+                          <option value="Confirmed">Confirmed</option>
+                          <option value="Preparing">Preparing</option>
+                          <option value="Out for Delivery">Out for Delivery</option>
+                          <option value="Delivered">Delivered</option>
+                          <option value="Cancelled">Cancelled</option>
+                        </select>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* Tab 4: Delivery & Hours */}
+        {activeTab === 'settings' && (
+          <section className="flex flex-col gap-gutter-lg">
+            <h2 className="font-headline text-headline-lg">
+              Delhi Delivery Zones &amp; Opening Hours
+            </h2>
+            <form onSubmit={handleSaveSettings} className="flex flex-col gap-gutter-lg">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+                <div className="p-gutter-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md shadow-xs">
+                  <h3 className="text-title-lg font-headline">Kitchen Operating Hours</h3>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-label-md">Opening Time (24h)</span>
+                    <input
+                      type="time"
+                      value={openTime}
+                      onChange={(e) => setOpenTime(e.target.value)}
+                      className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 text-body-md"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-label-md">Closing Time (24h)</span>
+                    <input
+                      type="time"
+                      value={closeTime}
+                      onChange={(e) => setCloseTime(e.target.value)}
+                      className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 text-body-md"
+                    />
+                  </label>
+                </div>
+
+                <div className="p-gutter-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md shadow-xs">
+                  <h3 className="text-title-lg font-headline">Order Thresholds</h3>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-label-md">Minimum Order Value (₹)</span>
+                    <input
+                      type="number"
+                      value={minOrder}
+                      onChange={(e) => setMinOrder(e.target.value)}
+                      className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 tabular-nums text-body-md"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-label-md">Free Delivery Threshold (₹)</span>
+                    <input
+                      type="number"
+                      value={freeDeliveryThreshold}
+                      onChange={(e) => setFreeDeliveryThreshold(e.target.value)}
+                      className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 tabular-nums text-body-md"
+                    />
+                  </label>
+                </div>
+
+                <div className="p-gutter-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md md:col-span-2 shadow-xs">
+                  <h3 className="text-title-lg font-headline">Delivery Fees by Delhi Zone</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                    <label className="flex flex-col gap-1">
+                      <span className="text-label-md">South Delhi (₹)</span>
+                      <input
+                        type="number"
+                        value={southFee}
+                        onChange={(e) => setSouthFee(e.target.value)}
+                        className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 tabular-nums"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-label-md">Central Delhi (₹)</span>
+                      <input
+                        type="number"
+                        value={centralFee}
+                        onChange={(e) => setCentralFee(e.target.value)}
+                        className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 tabular-nums"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-label-md">West &amp; North Delhi (₹)</span>
+                      <input
+                        type="number"
+                        value={westNorthFee}
+                        onChange={(e) => setWestNorthFee(e.target.value)}
+                        className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 tabular-nums"
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <button
+                  type="submit"
+                  className="px-gutter-xl py-3 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold text-label-lg hover:opacity-90 transition cursor-pointer"
+                >
+                  Save Settings
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+      </main>
+
+      {/* Add New Dish Modal */}
+      {showAddDishModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-gutter-md">
+          <div className="bg-light-surface-container dark:bg-dark-surface-container border border-champagne-gold rounded-xl max-w-lg w-full p-gutter-xl flex flex-col gap-gutter-md shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="font-headline text-headline-md">Add New Menu Dish</h3>
+              <button
+                type="button"
+                onClick={() => setShowAddDishModal(false)}
+                className="text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
               >
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <form onSubmit={handleAddDish} className="flex flex-col gap-gutter-md">
+              <label className="flex flex-col gap-1">
+                <span className="text-label-md">Dish Name *</span>
                 <input
                   type="text"
                   required
-                  placeholder="Dish Name (e.g. Paneer Tikka Masala)"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="e.g. Kakori Kebab Platter"
+                  value={newDishName}
+                  onChange={(e) => setNewDishName(e.target.value)}
                   className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 text-body-md"
                 />
-                <div className="flex gap-gutter-sm">
+              </label>
+
+              <div className="grid grid-cols-2 gap-gutter-md">
+                <label className="flex flex-col gap-1">
+                  <span className="text-label-md">Category</span>
                   <select
-                    value={newCat}
-                    onChange={(e) => setNewCat(e.target.value as MenuCategory)}
-                    className="flex-1 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 text-body-md"
+                    value={newDishCategory}
+                    onChange={(e) => setNewDishCategory(e.target.value as MenuCategory)}
+                    className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 text-body-md"
                   >
                     <option value="Biryani">Biryani</option>
                     <option value="Curries">Curries</option>
@@ -673,324 +671,60 @@ export function AdminPage() {
                     <option value="Breads">Breads</option>
                     <option value="Desserts">Desserts</option>
                   </select>
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="text-label-md">Price (₹)</span>
                   <input
                     type="number"
-                    min={1}
-                    max={50000}
-                    required
-                    value={newPrice}
-                    onChange={(e) => setNewPrice(Number(e.target.value))}
-                    className="w-28 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 text-body-md tabular-nums"
+                    min="1"
+                    value={newDishPrice}
+                    onChange={(e) => setNewDishPrice(e.target.value)}
+                    className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 tabular-nums text-body-md"
                   />
-                </div>
-                <input
-                  type="text"
-                  placeholder="Short description..."
-                  value={newDesc}
-                  onChange={(e) => setNewDesc(e.target.value)}
-                  className="md:col-span-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 text-body-md"
+                </label>
+              </div>
+
+              <label className="flex flex-col gap-1">
+                <span className="text-label-md">Short Description</span>
+                <textarea
+                  rows={2}
+                  placeholder="Aromatic ingredients, slow simmered in desi ghee..."
+                  value={newDishDesc}
+                  onChange={(e) => setNewDishDesc(e.target.value)}
+                  className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 text-body-md resize-none"
                 />
-                <div className="md:col-span-2 flex items-center justify-between">
-                  <label className="inline-flex items-center gap-2 text-body-md cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={newVeg}
-                      onChange={(e) => setNewVeg(e.target.checked)}
-                      className="rounded-sm text-champagne-gold"
-                    />
-                    <span>Pure Vegetarian</span>
-                  </label>
-                  <button
-                    type="submit"
-                    disabled={addingDish}
-                    className="px-gutter-lg py-2 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg cursor-pointer disabled:opacity-50"
-                  >
-                    {addingDish ? 'Saving...' : 'Save Dish'}
-                  </button>
-                </div>
-              </form>
-            )}
+              </label>
 
-            <div className="overflow-x-auto rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    <th className="p-gutter-md">Dish</th>
-                    <th className="p-gutter-md">Category</th>
-                    <th className="p-gutter-md">Price (₹)</th>
-                    <th className="p-gutter-md">Available</th>
-                    <th className="p-gutter-md">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant text-body-md">
-                  {menuItems.map((item) => {
-                    const draftPrice = priceDrafts[item.id] ?? item.price;
-                    const draftAvail = availDrafts[item.id] ?? item.available;
-                    const changed = draftPrice !== item.price || draftAvail !== item.available;
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={newDishIsVeg}
+                  onChange={(e) => setNewDishIsVeg(e.target.checked)}
+                  className="w-4 h-4 rounded-sm text-veg accent-veg cursor-pointer"
+                />
+                <span className="text-label-md">Pure Vegetarian Dish</span>
+              </label>
 
-                    return (
-                      <tr key={item.id}>
-                        <td className="p-gutter-md">{item.name}</td>
-                        <td className="p-gutter-md">{item.cat}</td>
-                        <td className="p-gutter-md">
-                          <input
-                            type="number"
-                            min={1}
-                            max={50000}
-                            value={draftPrice}
-                            onChange={(e) =>
-                              setPriceDrafts((prev) => ({
-                                ...prev,
-                                [item.id]: Number(e.target.value),
-                              }))
-                            }
-                            className="w-24 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-2 py-1 tabular-nums"
-                          />
-                        </td>
-                        <td className="p-gutter-md">
-                          <input
-                            type="checkbox"
-                            checked={draftAvail}
-                            onChange={(e) =>
-                              setAvailDrafts((prev) => ({
-                                ...prev,
-                                [item.id]: e.target.checked,
-                              }))
-                            }
-                            className="rounded-sm text-champagne-gold"
-                          />
-                        </td>
-                        <td className="p-gutter-md">
-                          <button
-                            type="button"
-                            disabled={savingDishId === item.id || (!changed && menuFromFirestore)}
-                            onClick={() => void handleSaveDishRow(item)}
-                            className="px-3 py-1 rounded-DEFAULT border border-champagne-gold text-dark-primary text-label-md hover:bg-dark-surface-container-high disabled:opacity-40 cursor-pointer"
-                          >
-                            {savingDishId === item.id ? 'Saving...' : 'Save'}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-
-        {/* Tab: Orders */}
-        {activeTab === 'orders' && (
-          <section className="flex flex-col gap-gutter-lg">
-            <h2 className="font-headline text-headline-lg">Live Delhi Orders</h2>
-            {ordersLoading ? (
-              <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Loading live orders...
-              </p>
-            ) : orders.length === 0 ? (
-              <div className="p-gutter-xl rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-center">
-                <p className="text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  No orders have been placed yet. Submit an order on the Checkout page to see it arrive here live.
-                </p>
+              <div className="flex justify-end gap-gutter-sm mt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddDishModal(false)}
+                  className="px-gutter-md py-2 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-label-md cursor-pointer hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-gutter-lg py-2 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-semibold cursor-pointer hover:opacity-90"
+                >
+                  Add Dish
+                </button>
               </div>
-            ) : (
-              <div className="overflow-x-auto rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      <th className="p-gutter-md">Order ID</th>
-                      <th className="p-gutter-md">Customer &amp; Zone</th>
-                      <th className="p-gutter-md">Payment</th>
-                      <th className="p-gutter-md">Total</th>
-                      <th className="p-gutter-md">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant text-body-md">
-                    {orders.map((order) => (
-                      <tr key={order.id}>
-                        <td className="p-gutter-md font-mono text-light-primary dark:text-dark-primary whitespace-nowrap">
-                          {order.orderCode}
-                        </td>
-                        <td className="p-gutter-md">
-                          <p>{order.customerName} • {order.deliveryZone}</p>
-                          <p className="text-body-sm text-dark-on-surface-variant tabular-nums">
-                            {order.customerPhone}
-                          </p>
-                        </td>
-                        <td className="p-gutter-md">
-                          <select
-                            aria-label={`Payment status for ${order.orderCode}`}
-                            value={order.paymentStatus}
-                            onChange={(e) =>
-                              void handleUpdateOrder(
-                                order,
-                                order.status,
-                                e.target.value as PaymentStatus
-                              )
-                            }
-                            className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-2 py-1 text-body-sm"
-                          >
-                            {PAYMENT_STATUSES.map((ps) => (
-                              <option key={ps} value={ps}>
-                                {ps}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="p-gutter-md tabular-nums">₹{order.total}</td>
-                        <td className="p-gutter-md">
-                          <select
-                            aria-label={`Order status for ${order.orderCode}`}
-                            value={order.status}
-                            onChange={(e) =>
-                              void handleUpdateOrder(
-                                order,
-                                e.target.value as OrderStatus,
-                                order.paymentStatus
-                              )
-                            }
-                            className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-2 py-1 text-body-sm"
-                          >
-                            {ORDER_STATUSES.map((st) => (
-                              <option key={st} value={st}>
-                                {st}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* Tab: Delivery & Hours */}
-        {activeTab === 'settings' && (
-          <form onSubmit={handleSaveSettings} className="flex flex-col gap-gutter-lg">
-            <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-              <h2 className="font-headline text-headline-lg">
-                Delhi Delivery Zones &amp; Opening Hours
-              </h2>
-              <button
-                type="submit"
-                disabled={savingSettings}
-                className="px-gutter-lg py-2.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-lg hover:opacity-90 cursor-pointer disabled:opacity-50"
-              >
-                {savingSettings ? 'Saving...' : 'Save Settings'}
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
-              <div className="p-gutter-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
-                <h3 className="text-title-lg">Kitchen Operating Hours</h3>
-                <label className="flex flex-col gap-1">
-                  <span className="text-label-md">Opening Time</span>
-                  <input
-                    type="time"
-                    value={settingsDraft.openingTime}
-                    onChange={(e) =>
-                      setSettingsDraft((s) => ({ ...s, openingTime: e.target.value }))
-                    }
-                    className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="text-label-md">Closing Time</span>
-                  <input
-                    type="time"
-                    value={settingsDraft.closingTime}
-                    onChange={(e) =>
-                      setSettingsDraft((s) => ({ ...s, closingTime: e.target.value }))
-                    }
-                    className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2"
-                  />
-                </label>
-              </div>
-
-              <div className="p-gutter-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
-                <h3 className="text-title-lg">Minimum Order &amp; Free Delivery</h3>
-                <label className="flex flex-col gap-1">
-                  <span className="text-label-md">Minimum Order Value (₹)</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={10000}
-                    value={settingsDraft.minOrderValue}
-                    onChange={(e) =>
-                      setSettingsDraft((s) => ({ ...s, minOrderValue: Number(e.target.value) }))
-                    }
-                    className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 tabular-nums"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="text-label-md">Free Delivery Threshold (₹)</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={50000}
-                    value={settingsDraft.freeDeliveryThreshold}
-                    onChange={(e) =>
-                      setSettingsDraft((s) => ({
-                        ...s,
-                        freeDeliveryThreshold: Number(e.target.value),
-                      }))
-                    }
-                    className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 tabular-nums"
-                  />
-                </label>
-              </div>
-
-              <div className="md:col-span-2 p-gutter-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-                <label className="flex flex-col gap-1">
-                  <span className="text-label-md">South Delhi Fee (₹)</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={500}
-                    value={settingsDraft.southDelhiFee}
-                    onChange={(e) =>
-                      setSettingsDraft((s) => ({ ...s, southDelhiFee: Number(e.target.value) }))
-                    }
-                    className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 tabular-nums"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="text-label-md">Central Delhi Fee (₹)</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={500}
-                    value={settingsDraft.centralDelhiFee}
-                    onChange={(e) =>
-                      setSettingsDraft((s) => ({ ...s, centralDelhiFee: Number(e.target.value) }))
-                    }
-                    className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 tabular-nums"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="text-label-md">West &amp; North Delhi Fee (₹)</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={500}
-                    value={settingsDraft.westNorthDelhiFee}
-                    onChange={(e) =>
-                      setSettingsDraft((s) => ({
-                        ...s,
-                        westNorthDelhiFee: Number(e.target.value),
-                      }))
-                    }
-                    className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-2 tabular-nums"
-                  />
-                </label>
-              </div>
-            </div>
-          </form>
-        )}
-      </main>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,11 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { CartDrawer, Footer, Header } from './components/HeaderFooter';
+import { OrderHistoryModal } from './components/OrderHistoryModal';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { AboutPage } from './pages/AboutPage';
 import { AdminPage } from './pages/AdminPage';
@@ -10,10 +16,10 @@ import { HomePage } from './pages/HomePage';
 import { MenuPage } from './pages/MenuPage';
 import { PoliciesPage } from './pages/PoliciesPage';
 
-function AppShell() {
+function MainAppShell() {
   const { page, toast } = useStore();
 
-  const renderPage = () => {
+  const renderContent = () => {
     switch (page) {
       case 'home':
         return <HomePage />;
@@ -36,20 +42,39 @@ function AppShell() {
     }
   };
 
+  const isAdmin = page === 'admin';
+
   return (
-    <div className="min-h-screen flex flex-col bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body">
-      {page !== 'admin' && <Header />}
-      <main className="flex-1 flex flex-col">{renderPage()}</main>
-      {page !== 'admin' && <Footer />}
+    <div className="min-h-screen flex flex-col bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface transition-colors duration-150">
+      {/* Consumer header only shown on storefront views */}
+      {!isAdmin && <Header />}
+
+      {/* Main page content */}
+      <main className="flex-1 flex flex-col">{renderContent()}</main>
+
+      {/* Consumer footer only shown on storefront views */}
+      {!isAdmin && <Footer />}
+
+      {/* Slide-out cart drawer */}
       <CartDrawer />
 
+      {/* Customer order history and 1-click re-order modal */}
+      <OrderHistoryModal />
+
+      {/* Toast Notification Container */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-md bg-dark-surface-container-high border border-champagne-gold text-dark-on-surface text-label-md shadow-lg"
+          className="fixed bottom-6 right-6 z-50 max-w-sm bg-light-inverse-surface dark:bg-dark-inverse-surface text-light-inverse-on-surface dark:text-dark-inverse-on-surface px-4 py-3 rounded-md shadow-xl border border-champagne-gold/60 flex items-center gap-3 animate-bounce-subtle"
         >
-          {toast}
+          <span
+            className="material-symbols-outlined text-champagne-gold text-title-md shrink-0"
+            aria-hidden="true"
+          >
+            check_circle
+          </span>
+          <span className="text-body-sm font-medium">{toast}</span>
         </div>
       )}
     </div>
@@ -60,7 +85,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <StoreProvider>
-        <AppShell />
+        <MainAppShell />
       </StoreProvider>
     </ErrorBoundary>
   );

@@ -1,33 +1,17 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
-  User,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-} from 'firebase/auth';
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  limit,
-  orderBy,
-  query,
-} from 'firebase/firestore';
-import {
   ADMIN_EMAIL,
-  OperationType,
-  auth,
-  db,
-  googleProvider,
-  handleFirestoreError,
-} from '../firebase';
-import { DEFAULT_KITCHEN_SETTINGS, SEED_MENU_ITEMS } from '../data/seedMenu';
+  DEFAULT_KITCHEN_SETTINGS,
+  SEED_MENU_ITEMS,
+} from '../data/seedMenu';
 import {
   CartItem,
+  InquiryRecord,
   KitchenSettings,
   MenuCategory,
   MenuItem,
+  OrderRecord,
+  OrderTrackingRecord,
   PageView,
 } from '../types';
 
@@ -36,25 +20,14 @@ const DEFAULT_CART: CartItem[] = [
   { id: 'butter-chicken', name: 'Butter Chicken', price: 299, qty: 1 },
 ];
 
-function loadInitialCart(): CartItem[] {
+function loadStored<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem('rk_cart');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
-    }
+    const raw = localStorage.getItem(key);
+    if (raw) return JSON.parse(raw);
   } catch {
-    // ignore storage errors
+    // fallback
   }
-  return DEFAULT_CART;
-}
-
-function loadInitialTrackingCode(): string {
-  try {
-    return localStorage.getItem('rk_last_order') || '';
-  } catch {
-    return '';
-  }
+  return fallback;
 }
 
 interface StoreContextValue {
@@ -65,26 +38,36 @@ interface StoreContextValue {
   menuCategoryFilter: MenuCategory | 'All';
   setMenuCategoryFilter: (cat: MenuCategory | 'All') => void;
   menuItems: MenuItem[];
-  menuFromFirestore: boolean;
-  menuLoading: boolean;
-  refreshMenu: () => Promise<void>;
+  setMenuItems: React.Dispatch<React.SetStateAction<MenuItem[]>>;
   kitchenSettings: KitchenSettings;
-  refreshSettings: () => Promise<void>;
+  updateKitchenSettings: (s: KitchenSettings) => void;
   cart: CartItem[];
   addToCart: (item: Omit<CartItem, 'qty'>, qty?: number, openDrawer?: boolean) => void;
   updateCartQty: (index: number, delta: number) => void;
   clearCart: () => void;
   cartDrawerOpen: boolean;
   setCartDrawerOpen: (open: boolean) => void;
+  orders: OrderRecord[];
+  placeOrder: (order: OrderRecord, tracking: OrderTrackingRecord) => void;
+  updateOrderStatus: (orderCode: string, status: OrderRecord['status'], paymentStatus?: OrderRecord['paymentStatus']) => void;
+  inquiries: InquiryRecord[];
+  addInquiry: (inq: Omit<InquiryRecord, 'id' | 'createdAt'>) => void;
+  resolveInquiry: (id: string) => void;
   lastTrackingCode: string;
   setLastTrackingCode: (code: string) => void;
+  orderHistoryOpen: boolean;
+  setOrderHistoryOpen: (open: boolean) => void;
+  reorderOrder: (order: OrderRecord, openCheckout?: boolean) => void;
+  conciergeModalOpen: boolean;
+  setConciergeModalOpen: (open: boolean) => void;
+  handi3DModalOpen: boolean;
+  setHandi3DModalOpen: (open: boolean) => void;
   toast: string | null;
   showToast: (msg: string) => void;
-  authReady: boolean;
-  user: User | null;
-  isAdmin: boolean;
-  signInWithGoogle: () => Promise<void>;
-  signOutUser: () => Promise<void>;
+  isAdminLoggedIn: boolean;
+  adminEmail: string;
+  loginAdmin: (email: string) => void;
+  logoutAdmin: () => void;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -94,19 +77,74 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [selectedDishId, setSelectedDishId] = useState<string>('chicken-biryani');
   const [menuCategoryFilter, setMenuCategoryFilter] = useState<MenuCategory | 'All'>('All');
 
-  const [menuItems, setMenuItems] = useState<MenuItem[]>(SEED_MENU_ITEMS);
-  const [menuFromFirestore, setMenuFromFirestore] = useState<boolean>(false);
-  const [menuLoading, setMenuLoading] = useState<boolean>(true);
-  const [kitchenSettings, setKitchenSettings] = useState<KitchenSettings>(DEFAULT_KITCHEN_SETTINGS);
+  const [menuItems, setMenuItems] = useState<MenuItem[]>(() =>
+    loadStored<MenuItem[]>('rk_menu_items', SEED_MENU_ITEMS)
+  );
 
-  const [cart, setCart] = useState<CartItem[]>(loadInitialCart);
-  const [cartDrawerOpen, setCartDrawerOpen] = useState<boolean>(false);
-  const [lastTrackingCode, setLastTrackingCodeState] = useState<string>(loadInitialTrackingCode);
+  const [kitchenSettings, setKitchenSettings] = useState<KitchenSettings>(() =>
+    loadStored<KitchenSettings>('rk_settings', DEFAULT_KITCHEN_SETTINGS)
+  );
+
+  const [cart, setCart] = useState<CartItem[]>(() =>
+    loadStored<CartItem[]>('rk_cart', DEFAULT_CART)
+  );
+
+  const [orders, setOrders] = useState<OrderRecord[]>(() =>
+    loadStored<OrderRecord[]>('rk_orders', [
+      {
+        id: 'ord_sample_8492',
+        orderCode: 'RK-DEL-8492',
+        userId: '',
+        customerName: 'Zainab Khan',
+        customerPhone: '+91 98110 54321',
+        deliveryZone: 'South Delhi',
+        deliveryAddress: 'B-14, Greater Kailash 1, New Delhi',
+        landmark: 'Near M Block Market',
+        notes: 'Ring bell once',
+        items: [
+          { name: 'Chicken Biryani', price: 249, qty: 1 },
+          { name: 'Butter Chicken', price: 299, qty: 1 },
+        ],
+        subtotal: 548,
+        deliveryFee: 40,
+        discount: 0,
+        total: 588,
+        paymentMethod: 'razorpay',
+        paymentStatus: 'Verified',
+        status: 'Preparing',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    ])
+  );
+
+  const [inquiries, setInquiries] = useState<InquiryRecord[]>(() =>
+    loadStored<InquiryRecord[]>('rk_inquiries', [
+      {
+        id: 'inq_sample_1',
+        name: 'Kabir Malhotra',
+        phone: '+91 98765 43210',
+        message: 'Do you cater for a 25-person family dinner in Connaught Place on Friday?',
+        status: 'New',
+        createdAt: new Date().toISOString(),
+      },
+    ])
+  );
+
+  const [lastTrackingCode, setLastTrackingCodeState] = useState<string>(() =>
+    loadStored<string>('rk_last_order', 'RK-DEL-8492')
+  );
+
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
+  const [orderHistoryOpen, setOrderHistoryOpen] = useState(false);
+  const [conciergeModalOpen, setConciergeModalOpen] = useState(false);
+  const [handi3DModalOpen, setHandi3DModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const [authReady, setAuthReady] = useState<boolean>(false);
-  const [user, setUser] = useState<User | null>(null);
-  const [hasAdminDoc, setHasAdminDoc] = useState<boolean>(false);
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(() =>
+    loadStored<boolean>('rk_admin_logged_in', true)
+  );
+  const [adminEmail, setAdminEmail] = useState<string>(ADMIN_EMAIL);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -122,108 +160,51 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem('rk_cart', JSON.stringify(cart));
     } catch {
-      // ignore storage errors
+      // ignore
     }
   }, [cart]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('rk_menu_items', JSON.stringify(menuItems));
+    } catch {
+      // ignore
+    }
+  }, [menuItems]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('rk_settings', JSON.stringify(kitchenSettings));
+    } catch {
+      // ignore
+    }
+  }, [kitchenSettings]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('rk_orders', JSON.stringify(orders));
+    } catch {
+      // ignore
+    }
+  }, [orders]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('rk_inquiries', JSON.stringify(inquiries));
+    } catch {
+      // ignore
+    }
+  }, [inquiries]);
 
   const setLastTrackingCode = useCallback((code: string) => {
     setLastTrackingCodeState(code);
     try {
-      if (code) localStorage.setItem('rk_last_order', code);
+      if (code) localStorage.setItem('rk_last_order', JSON.stringify(code));
       else localStorage.removeItem('rk_last_order');
     } catch {
       // ignore
     }
   }, []);
-
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (u) => {
-      setUser(u);
-      if (u) {
-        try {
-          const adminSnap = await getDoc(doc(db, 'admins', u.uid));
-          setHasAdminDoc(adminSnap.exists());
-        } catch {
-          setHasAdminDoc(false);
-        }
-      } else {
-        setHasAdminDoc(false);
-      }
-      setAuthReady(true);
-    });
-    return unsub;
-  }, []);
-
-  const isAdmin = Boolean(
-    user &&
-      ((user.emailVerified && user.email?.toLowerCase() === ADMIN_EMAIL) || hasAdminDoc)
-  );
-
-  const refreshMenu = useCallback(async () => {
-    setMenuLoading(true);
-    try {
-      const q = query(collection(db, 'menuItems'), orderBy('sortOrder', 'asc'), limit(100));
-      const snap = await getDocs(q);
-      if (!snap.empty) {
-        const loaded: MenuItem[] = snap.docs.map((d) => {
-          const data = d.data();
-          return {
-            id: d.id,
-            name: String(data.name || ''),
-            price: Number(data.price || 0),
-            cat: (data.cat as MenuCategory) || 'Biryani',
-            veg: Boolean(data.veg),
-            img: String(data.img || ''),
-            desc: String(data.desc || ''),
-            ingredients: data.ingredients ? String(data.ingredients) : undefined,
-            available: data.available !== false,
-            sortOrder: Number(data.sortOrder ?? 99),
-          };
-        });
-        setMenuItems(loaded);
-        setMenuFromFirestore(true);
-      } else {
-        setMenuItems(SEED_MENU_ITEMS);
-        setMenuFromFirestore(false);
-      }
-    } catch (error) {
-      // Fall back gracefully to bundled menu on read error while logging diagnostic
-      console.warn('Unable to load Firestore menu, using catalog defaults.', error);
-      setMenuItems(SEED_MENU_ITEMS);
-      setMenuFromFirestore(false);
-    } finally {
-      setMenuLoading(false);
-    }
-  }, []);
-
-  const refreshSettings = useCallback(async () => {
-    try {
-      const snap = await getDoc(doc(db, 'settings', 'kitchen'));
-      if (snap.exists()) {
-        const d = snap.data();
-        setKitchenSettings({
-          openingTime: String(d.openingTime || DEFAULT_KITCHEN_SETTINGS.openingTime),
-          closingTime: String(d.closingTime || DEFAULT_KITCHEN_SETTINGS.closingTime),
-          minOrderValue: Number(d.minOrderValue ?? DEFAULT_KITCHEN_SETTINGS.minOrderValue),
-          freeDeliveryThreshold: Number(
-            d.freeDeliveryThreshold ?? DEFAULT_KITCHEN_SETTINGS.freeDeliveryThreshold
-          ),
-          southDelhiFee: Number(d.southDelhiFee ?? DEFAULT_KITCHEN_SETTINGS.southDelhiFee),
-          centralDelhiFee: Number(d.centralDelhiFee ?? DEFAULT_KITCHEN_SETTINGS.centralDelhiFee),
-          westNorthDelhiFee: Number(
-            d.westNorthDelhiFee ?? DEFAULT_KITCHEN_SETTINGS.westNorthDelhiFee
-          ),
-        });
-      }
-    } catch (error) {
-      console.warn('Unable to load kitchen settings, using defaults.', error);
-    }
-  }, []);
-
-  useEffect(() => {
-    void refreshMenu();
-    void refreshSettings();
-  }, [refreshMenu, refreshSettings]);
 
   const navigate = useCallback(
     (next: PageView, opts?: { dishId?: string; category?: MenuCategory | 'All' }) => {
@@ -277,16 +258,102 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setCart([]);
   }, []);
 
-  const signInWithGoogle = useCallback(async () => {
+  const placeOrder = useCallback(
+    (order: OrderRecord) => {
+      setOrders((prev) => [order, ...prev]);
+      setLastTrackingCode(order.orderCode);
+      clearCart();
+    },
+    [clearCart, setLastTrackingCode]
+  );
+
+  const reorderOrder = useCallback(
+    (order: OrderRecord, openCheckout = false) => {
+      const itemsToAdd: CartItem[] = order.items.map((it) => ({
+        id: it.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        name: it.name,
+        price: it.price,
+        qty: it.qty,
+        portion: it.portion,
+        spice: it.spice,
+      }));
+
+      setCart(itemsToAdd);
+      setOrderHistoryOpen(false);
+      showToast(`Loaded ${itemsToAdd.length} items from ${order.orderCode} into bag`);
+
+      if (openCheckout) {
+        navigate('checkout');
+      } else {
+        setCartDrawerOpen(true);
+      }
+    },
+    [navigate, showToast]
+  );
+
+  const updateOrderStatus = useCallback(
+    (
+      orderCode: string,
+      status: OrderRecord['status'],
+      paymentStatus?: OrderRecord['paymentStatus']
+    ) => {
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.orderCode === orderCode
+            ? {
+                ...o,
+                status,
+                paymentStatus: paymentStatus || o.paymentStatus,
+                updatedAt: new Date().toISOString(),
+              }
+            : o
+        )
+      );
+    },
+    []
+  );
+
+  const addInquiry = useCallback(
+    (inq: Omit<InquiryRecord, 'id' | 'createdAt'>) => {
+      const full: InquiryRecord = {
+        ...inq,
+        id: `inq_${Date.now()}`,
+        createdAt: new Date().toISOString(),
+      };
+      setInquiries((prev) => [full, ...prev]);
+    },
+    []
+  );
+
+  const resolveInquiry = useCallback((id: string) => {
+    setInquiries((prev) =>
+      prev.map((i) =>
+        i.id === id ? { ...i, status: i.status === 'New' ? 'Resolved' : 'New' } : i
+      )
+    );
+  }, []);
+
+  const updateKitchenSettings = useCallback((s: KitchenSettings) => {
+    setKitchenSettings(s);
+  }, []);
+
+  const loginAdmin = useCallback((email: string) => {
+    setAdminEmail(email);
+    setIsAdminLoggedIn(true);
     try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.GET, 'auth/google');
+      localStorage.setItem('rk_admin_logged_in', 'true');
+    } catch {
+      // ignore
     }
   }, []);
 
-  const signOutUser = useCallback(async () => {
-    await signOut(auth);
+  const logoutAdmin = useCallback(() => {
+    setIsAdminLoggedIn(false);
+    try {
+      localStorage.setItem('rk_admin_logged_in', 'false');
+    } catch {
+      // ignore
+    }
   }, []);
 
   return (
@@ -299,26 +366,36 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         menuCategoryFilter,
         setMenuCategoryFilter,
         menuItems,
-        menuFromFirestore,
-        menuLoading,
-        refreshMenu,
+        setMenuItems,
         kitchenSettings,
-        refreshSettings,
+        updateKitchenSettings,
         cart,
         addToCart,
         updateCartQty,
         clearCart,
         cartDrawerOpen,
         setCartDrawerOpen,
+        orders,
+        placeOrder,
+        updateOrderStatus,
+        inquiries,
+        addInquiry,
+        resolveInquiry,
         lastTrackingCode,
         setLastTrackingCode,
+        orderHistoryOpen,
+        setOrderHistoryOpen,
+        reorderOrder,
+        conciergeModalOpen,
+        setConciergeModalOpen,
+        handi3DModalOpen,
+        setHandi3DModalOpen,
         toast,
         showToast,
-        authReady,
-        user,
-        isAdmin,
-        signInWithGoogle,
-        signOutUser,
+        isAdminLoggedIn,
+        adminEmail,
+        loginAdmin,
+        logoutAdmin,
       }}
     >
       {children}

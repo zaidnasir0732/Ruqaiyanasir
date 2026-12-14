@@ -309,6 +309,5 @@ export const SEED_MENU_ITEMS: MenuItem[] = [
   },
 ];
 
-export const DISH_GALLERY_FALLBACKS = [IMG_BIRYANI, HERO_IMAGE, IMG_BREADS];
-
 export const ORDER_PHONE_WHATSAPP = '919667475104';
+export const ADMIN_EMAIL = 'ruqaiyanasir0732@gmail.com';

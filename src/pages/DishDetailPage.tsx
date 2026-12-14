@@ -49,23 +49,36 @@ export function DishDetailPage() {
   }, [dish]);
 
   const galleryImages = useMemo(
-    () => [dish.img, HERO_IMAGE, IMG_BREADS],
-    [dish.img]
+    () => [dish?.img || HERO_IMAGE, HERO_IMAGE, IMG_BREADS],
+    [dish?.img]
   );
 
-  const [activeImage, setActiveImage] = useState(dish.img);
+  const [activeImage, setActiveImage] = useState(dish?.img || HERO_IMAGE);
   const [selectedPortionIdx, setSelectedPortionIdx] = useState(0);
   const [selectedSpice, setSelectedSpice] = useState('Classic Awadhi');
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
   const [qty, setQty] = useState(1);
 
   useEffect(() => {
-    setActiveImage(dish.img);
-    setSelectedPortionIdx(0);
-    setSelectedSpice('Classic Awadhi');
-    setSelectedAddons([]);
-    setQty(1);
-  }, [dish.id, dish.img]);
+    if (dish) {
+      setActiveImage(dish.img);
+      setSelectedPortionIdx(0);
+      setSelectedSpice('Classic Awadhi');
+      setSelectedAddons([]);
+      setQty(1);
+    }
+  }, [dish]);
+
+  if (!dish) {
+    return (
+      <div className="p-8 text-center">
+        <p>Dish not found.</p>
+        <button onClick={() => navigate('menu')} className="mt-4 px-4 py-2 bg-dark-primary text-dark-on-primary rounded">
+          Back to Menu
+        </button>
+      </div>
+    );
+  }
 
   const currentPortion = portions[selectedPortionIdx] || portions[0];
   const addonsTotal = selectedAddons.reduce((sum, id) => {

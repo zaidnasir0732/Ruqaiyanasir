@@ -88,8 +88,8 @@ export interface OrderRecord {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   status: OrderStatus;
-  createdAt?: unknown;
-  updatedAt?: unknown;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface OrderTrackingRecord {
@@ -101,8 +101,8 @@ export interface OrderTrackingRecord {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   status: OrderStatus;
-  createdAt?: unknown;
-  updatedAt?: unknown;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface KitchenSettings {
@@ -121,5 +121,5 @@ export interface InquiryRecord {
   phone: string;
   message: string;
   status: 'New' | 'Resolved';
-  createdAt?: unknown;
+  createdAt: string;
 }

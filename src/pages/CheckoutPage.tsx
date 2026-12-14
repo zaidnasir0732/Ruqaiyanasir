@@ -1,19 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  doc,
-  getDoc,
-  onSnapshot,
-  serverTimestamp,
-  writeBatch,
-} from 'firebase/firestore';
+import React, { useMemo, useRef, useState } from 'react';
 import { useStore } from '../context/StoreContext';
 import { ORDER_PHONE_WHATSAPP } from '../data/seedMenu';
-import { OperationType, auth, db, handleFirestoreError } from '../firebase';
 import {
   DeliveryZone,
+  OrderRecord,
   OrderStatus,
   OrderTrackingRecord,
   PaymentMethod,
+  PaymentStatus,
 } from '../types';
 
 const PHONE_REGEX = /^(\+91[-\s]?)?[6-9]\d{9}$/;
@@ -36,13 +30,18 @@ export function CheckoutPage() {
   const {
     cart,
     updateCartQty,
-    clearCart,
     kitchenSettings,
     navigate,
+    orders,
+    placeOrder,
+    reorderOrder,
     lastTrackingCode,
     setLastTrackingCode,
     showToast,
   } = useStore();
+
+  const [checkoutTab, setCheckoutTab] = useState<'checkout' | 'tracking' | 'history'>('checkout');
+  const [historySearch, setHistorySearch] = useState('');
 
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -60,8 +59,7 @@ export function CheckoutPage() {
   const [formError, setFormError] = useState('');
 
   const [trackingLookupInput, setTrackingLookupInput] = useState(lastTrackingCode || '');
-  const [activeTrackingCode, setActiveTrackingCode] = useState(lastTrackingCode || '');
-  const [trackedOrder, setTrackedOrder] = useState<OrderTrackingRecord | null>(null);
+  const [activeTrackingCode, setActiveTrackingCode] = useState(lastTrackingCode || 'RK-DEL-8492');
   const [trackingError, setTrackingError] = useState('');
 
   const trackingRef = useRef<HTMLElement | null>(null);
@@ -104,43 +102,10 @@ export function CheckoutPage() {
     return `https://wa.me/${ORDER_PHONE_WHATSAPP}?text=${encodeURIComponent(msg)}`;
   }, [cart, deliveryZone, finalTotal]);
 
-  useEffect(() => {
-    if (!activeTrackingCode) {
-      setTrackedOrder(null);
-      return;
-    }
-    const cleanCode = activeTrackingCode.trim().toUpperCase();
-    if (!/^[a-zA-Z0-9_-]+$/.test(cleanCode)) return;
-
-    const trackingDocRef = doc(db, 'orderTracking', cleanCode);
-    const unsubscribe = onSnapshot(
-      trackingDocRef,
-      (snap) => {
-        if (snap.exists()) {
-          const d = snap.data();
-          setTrackedOrder({
-            orderId: String(d.orderId),
-            orderCode: String(d.orderCode),
-            deliveryZone: d.deliveryZone as DeliveryZone,
-            itemCount: Number(d.itemCount),
-            total: Number(d.total),
-            paymentMethod: d.paymentMethod as PaymentMethod,
-            paymentStatus: d.paymentStatus,
-            status: d.status as OrderStatus,
-            createdAt: d.createdAt,
-            updatedAt: d.updatedAt,
-          });
-          setTrackingError('');
-        } else {
-          setTrackedOrder(null);
-        }
-      },
-      (error) => {
-        handleFirestoreError(error, OperationType.GET, `orderTracking/${cleanCode}`);
-      }
-    );
-    return unsubscribe;
-  }, [activeTrackingCode]);
+  const trackedOrder = useMemo(
+    () => orders.find((o) => o.orderCode === activeTrackingCode) || orders[0] || null,
+    [orders, activeTrackingCode]
+  );
 
   const handleApplyPromo = () => {
     const code = promoInput.trim().toUpperCase();
@@ -163,28 +128,24 @@ export function CheckoutPage() {
     }
   };
 
-  const handleLookupOrder = async (e: React.FormEvent) => {
+  const handleLookupOrder = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = trackingLookupInput.trim().toUpperCase();
-    if (!clean || !/^[a-zA-Z0-9_-]+$/.test(clean)) {
+    if (!clean) {
       setTrackingError('Enter a valid order code such as RK-DEL-8492.');
       return;
     }
-    try {
-      const snap = await getDoc(doc(db, 'orderTracking', clean));
-      if (!snap.exists()) {
-        setTrackingError(`No live order found for code ${clean}.`);
-        return;
-      }
-      setTrackingError('');
-      setActiveTrackingCode(clean);
-      setLastTrackingCode(clean);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.GET, `orderTracking/${clean}`);
+    const found = orders.find((o) => o.orderCode === clean);
+    if (!found) {
+      setTrackingError(`No live order found for code ${clean}.`);
+      return;
     }
+    setTrackingError('');
+    setActiveTrackingCode(clean);
+    setLastTrackingCode(clean);
   };
 
-  const handleSubmitOrder = async (e: React.FormEvent) => {
+  const handleSubmitOrder = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
 
@@ -218,30 +179,34 @@ export function CheckoutPage() {
     }
 
     setSubmitting(true);
-    const orderId = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const orderId = `ord_${Date.now()}`;
     const randomDigits = Math.floor(1000 + Math.random() * 9000);
     const orderCode = `RK-DEL-${randomDigits}`;
     const itemCount = cart.reduce((s, i) => s + i.qty, 0);
 
     const initialStatus: OrderStatus =
       paymentMethod === 'cod' ? 'Pending Approval' : 'Order Created';
-    const initialPaymentStatus =
+    const initialPaymentStatus: PaymentStatus =
       paymentMethod === 'cod' ? 'COD Pending Approval' : 'Pending Verification';
 
-    const orderPayload: Record<string, unknown> = {
+    const orderPayload: OrderRecord = {
+      id: orderId,
       orderCode,
-      userId: auth.currentUser?.uid || '',
-      customerName: cleanName.slice(0, 120),
-      customerPhone: cleanPhone.slice(0, 24),
+      userId: '',
+      customerName: cleanName,
+      customerPhone: cleanPhone,
       deliveryZone,
-      deliveryAddress: cleanAddr.slice(0, 500),
-      items: cart.slice(0, 30).map((item) => ({
-        name: item.name.slice(0, 100),
+      deliveryAddress: cleanAddr,
+      landmark: landmark.trim() || undefined,
+      notes: notes.trim() || undefined,
+      items: cart.map((item) => ({
+        name: item.name,
         price: item.price,
         qty: item.qty,
-        ...(item.portion ? { portion: item.portion } : {}),
-        ...(item.spice ? { spice: item.spice } : {}),
+        portion: item.portion,
+        spice: item.spice,
       })),
+      promoCode: appliedPromo || undefined,
       subtotal,
       deliveryFee,
       discount,
@@ -249,15 +214,11 @@ export function CheckoutPage() {
       paymentMethod,
       paymentStatus: initialPaymentStatus,
       status: initialStatus,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
 
-    if (landmark.trim()) orderPayload.landmark = landmark.trim().slice(0, 200);
-    if (notes.trim()) orderPayload.notes = notes.trim().slice(0, 300);
-    if (appliedPromo) orderPayload.promoCode = appliedPromo;
-
-    const trackingPayload = {
+    const trackingPayload: OrderTrackingRecord = {
       orderId,
       orderCode,
       deliveryZone,
@@ -266,32 +227,21 @@ export function CheckoutPage() {
       paymentMethod,
       paymentStatus: initialPaymentStatus,
       status: initialStatus,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
 
-    try {
-      const batch = writeBatch(db);
-      batch.set(doc(db, 'orders', orderId), orderPayload);
-      batch.set(doc(db, 'orderTracking', orderCode), trackingPayload);
-      await batch.commit();
-
-      setActiveTrackingCode(orderCode);
-      setTrackingLookupInput(orderCode);
-      setLastTrackingCode(orderCode);
-      clearCart();
-      showToast(`Order ${orderCode} placed`);
-      trackingRef.current?.scrollIntoView({ behavior: 'smooth' });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `orders/${orderId}`);
-    } finally {
-      setSubmitting(false);
-    }
+    placeOrder(orderPayload, trackingPayload);
+    setActiveTrackingCode(orderCode);
+    setTrackingLookupInput(orderCode);
+    setSubmitting(false);
+    showToast(`Order ${orderCode} placed`);
+    trackingRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const activeStep = getStepIndex(trackedOrder?.status);
   const trackingSteps = [
-    { step: 'Step 1', title: 'Order Created', desc: 'Stored in database & verified' },
+    { step: 'Step 1', title: 'Order Created', desc: 'Stored in system & verified' },
     { step: 'Step 2', title: 'Kitchen Accepted', desc: 'Confirmed by Ruqaiya Kitchen' },
     { step: 'Step 3', title: 'Preparing', desc: 'Freshly cooked & sealed' },
     { step: 'Step 4', title: 'Out for Delivery', desc: 'Dispatched to your Delhi address' },
@@ -301,9 +251,234 @@ export function CheckoutPage() {
     ? `${trackedOrder.status} (${trackedOrder.paymentStatus})`
     : 'Awaiting Order Submission';
 
+  const filteredHistoryOrders = useMemo(() => {
+    if (!historySearch.trim()) return orders;
+    const q = historySearch.toLowerCase().trim();
+    return orders.filter(
+      (o) =>
+        o.orderCode.toLowerCase().includes(q) ||
+        o.deliveryZone.toLowerCase().includes(q) ||
+        o.items.some((it) => it.name.toLowerCase().includes(q))
+    );
+  }, [orders, historySearch]);
+
   return (
     <div className="flex-1 max-w-7xl w-full mx-auto px-gutter-lg py-section-sm flex flex-col gap-section-sm">
+      {/* Top Navigation Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+        <div className="flex items-center gap-gutter-xs bg-light-surface-container dark:bg-dark-surface-container p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant">
+          <button
+            type="button"
+            onClick={() => setCheckoutTab('checkout')}
+            className={`flex items-center gap-2 px-gutter-md py-2 rounded-md text-label-md cursor-pointer transition ${
+              checkoutTab === 'checkout'
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold shadow-xs'
+                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
+            }`}
+          >
+            <span className="material-symbols-outlined text-title-md">shopping_bag</span>
+            Checkout ({cart.reduce((s, i) => s + i.qty, 0)})
+          </button>
+          <button
+            type="button"
+            onClick={() => setCheckoutTab('tracking')}
+            className={`flex items-center gap-2 px-gutter-md py-2 rounded-md text-label-md cursor-pointer transition ${
+              checkoutTab === 'tracking'
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold shadow-xs'
+                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
+            }`}
+          >
+            <span className="material-symbols-outlined text-title-md">local_shipping</span>
+            Live Tracking
+          </button>
+          <button
+            type="button"
+            onClick={() => setCheckoutTab('history')}
+            className={`flex items-center gap-2 px-gutter-md py-2 rounded-md text-label-md cursor-pointer transition ${
+              checkoutTab === 'history'
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold shadow-xs'
+                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
+            }`}
+          >
+            <span className="material-symbols-outlined text-title-md">receipt_long</span>
+            Past Orders ({orders.length})
+          </button>
+        </div>
+
+        {checkoutTab !== 'history' && orders.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setCheckoutTab('history')}
+            className="inline-flex items-center gap-1.5 text-label-md text-light-primary dark:text-dark-primary hover:underline cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-title-sm">history</span>
+            View Order History ({orders.length})
+          </button>
+        )}
+      </div>
+
+      {/* Tab: Past Orders */}
+      {checkoutTab === 'history' && (
+        <section className="flex flex-col gap-gutter-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+            <div>
+              <p className="text-label-md text-light-primary dark:text-dark-primary">
+                Customer Order History
+              </p>
+              <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+                Past Delhi Deliveries
+              </h1>
+            </div>
+
+            <div className="relative min-w-[240px]">
+              <span
+                className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-light-on-surface-variant dark:text-dark-on-surface-variant text-title-sm pointer-events-none"
+                aria-hidden="true"
+              >
+                search
+              </span>
+              <input
+                type="text"
+                value={historySearch}
+                onChange={(e) => setHistorySearch(e.target.value)}
+                placeholder="Search past orders..."
+                className="w-full rounded-md bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant pl-9 pr-3 py-1.5 text-body-sm focus:border-champagne-gold focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {filteredHistoryOrders.length === 0 ? (
+            <div className="py-12 text-center flex flex-col items-center justify-center gap-gutter-sm">
+              <span className="w-12 h-12 rounded-full border border-champagne-gold/50 flex items-center justify-center text-champagne-gold">
+                <span className="material-symbols-outlined text-headline-md">receipt</span>
+              </span>
+              <p className="font-headline text-title-lg">No orders found</p>
+              <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Place an order to see your history here and repeat meals in one click.
+              </p>
+              <button
+                type="button"
+                onClick={() => setCheckoutTab('checkout')}
+                className="mt-2 px-gutter-md py-2 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md cursor-pointer hover:opacity-90"
+              >
+                Return to Checkout
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-gutter-md">
+              {filteredHistoryOrders.map((ord) => (
+                <div
+                  key={ord.orderCode}
+                  className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md hover:border-champagne-gold/60 transition"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-sm">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-title-md font-bold text-light-primary dark:text-dark-primary">
+                        {ord.orderCode}
+                      </span>
+                      <span className="text-body-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        •{' '}
+                        {new Date(ord.createdAt).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-label-xs font-semibold ${
+                          ord.status === 'Delivered'
+                            ? 'bg-success/20 text-success border border-success/40'
+                            : 'bg-warning/20 text-warning border border-warning/40'
+                        }`}
+                      >
+                        {ord.status}
+                      </span>
+                      <span className="text-body-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        ({ord.paymentMethod === 'cod' ? 'Cash on Delivery' : 'Razorpay Verified'})
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1 text-body-sm">
+                    {ord.items.map((it, idx) => (
+                      <div key={idx} className="flex items-center justify-between">
+                        <span>
+                          <strong className="font-mono text-light-primary dark:text-dark-primary">
+                            {it.qty}x
+                          </strong>{' '}
+                          {it.name}{' '}
+                          {it.portion && (
+                            <span className="text-body-xs text-light-on-surface-variant">
+                              ({it.portion})
+                            </span>
+                          )}
+                          {it.spice && (
+                            <span className="text-body-xs text-light-on-surface-variant">
+                              • {it.spice}
+                            </span>
+                          )}
+                        </span>
+                        <span className="font-mono tabular-nums text-light-on-surface-variant">
+                          ₹{it.price * it.qty}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-body-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <span className="truncate max-w-sm">
+                      {ord.deliveryZone} • {ord.deliveryAddress}
+                    </span>
+                    <span className="text-body-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
+                      Total:{' '}
+                      <span className="font-headline text-title-md text-light-primary dark:text-dark-primary tabular-nums">
+                        ₹{ord.total}
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTrackingCode(ord.orderCode);
+                        setCheckoutTab('tracking');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline dark:border-dark-outline text-label-sm hover:border-champagne-gold text-light-on-surface dark:text-dark-on-surface cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-title-sm text-champagne-gold">
+                        local_shipping
+                      </span>
+                      Track Order
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        reorderOrder(ord, false);
+                        setCheckoutTab('checkout');
+                        showToast(`Loaded ${ord.items.length} dishes from ${ord.orderCode}`);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-sm font-semibold hover:opacity-90 cursor-pointer shadow-xs transition"
+                    >
+                      <span className="material-symbols-outlined text-title-sm">replay</span>
+                      Re-order (1-Click)
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Checkout Grid */}
+      {checkoutTab === 'checkout' && (
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
         {/* Left: Delivery Address & Payment */}
         <form
@@ -614,8 +789,10 @@ export function CheckoutPage() {
           </div>
         </aside>
       </section>
+      )}
 
       {/* Order Status & Live Tracking */}
+      {checkoutTab !== 'history' && (
       <section
         id="tracking"
         ref={trackingRef}
@@ -629,7 +806,7 @@ export function CheckoutPage() {
             <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
               Order{' '}
               <span className="font-mono text-light-primary dark:text-dark-primary">
-                {trackedOrder?.orderCode || activeTrackingCode || 'RK-DEL-8492'}
+                {trackedOrder?.orderCode || activeTrackingCode}
               </span>
             </h2>
           </div>
@@ -640,7 +817,7 @@ export function CheckoutPage() {
                 type="text"
                 value={trackingLookupInput}
                 onChange={(e) => setTrackingLookupInput(e.target.value)}
-                placeholder="Track code (e.g. RK-DEL-1234)"
+                placeholder="Track code (e.g. RK-DEL-8492)"
                 className="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 text-body-sm font-mono focus:border-champagne-gold focus:outline-none"
               />
               <button
@@ -669,7 +846,7 @@ export function CheckoutPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
           {trackingSteps.map((s, idx) => {
-            const reached = trackedOrder ? idx <= activeStep : idx === 0;
+            const reached = idx <= activeStep;
             return (
               <div
                 key={s.step}
@@ -703,7 +880,10 @@ export function CheckoutPage() {
               Zone: <strong className="text-dark-on-surface">{trackedOrder.deliveryZone}</strong>
             </span>
             <span>
-              Items: <strong className="tabular-nums text-dark-on-surface">{trackedOrder.itemCount}</strong>
+              Items:{' '}
+              <strong className="tabular-nums text-dark-on-surface">
+                {trackedOrder.items.reduce((s, i) => s + i.qty, 0)}
+              </strong>
             </span>
             <span>
               Total: <strong className="tabular-nums text-dark-primary">₹{trackedOrder.total}</strong>
@@ -721,6 +901,7 @@ export function CheckoutPage() {
           Note: Orders are persisted directly in Ruqaiya Kitchen&apos;s order system and marked Confirmed once verified for digital payment or approved by the kitchen for Cash on Delivery.
         </p>
       </section>
+      )}
     </div>
   );
 }

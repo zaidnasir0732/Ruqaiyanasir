@@ -2,7 +2,6 @@ import React from 'react';
 
 interface ErrorBoundaryState {
   hasError: boolean;
-  errorMessage: string;
 }
 
 export class ErrorBoundary extends React.Component<
@@ -11,14 +10,11 @@ export class ErrorBoundary extends React.Component<
 > {
   constructor(props: { children: React.ReactNode }) {
     super(props);
-    this.state = { hasError: false, errorMessage: '' };
+    this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    return {
-      hasError: true,
-      errorMessage: error.message || 'An unexpected error occurred.',
-    };
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { hasError: true };
   }
 
   render() {
@@ -30,7 +26,7 @@ export class ErrorBoundary extends React.Component<
               Something went wrong
             </h1>
             <p className="text-body-md text-dark-on-surface-variant">
-              We encountered an error while communicating with Ruqaiya Kitchen services. Please reload to continue.
+              We encountered an issue loading this page. Please reload to continue.
             </p>
             <button
               type="button"

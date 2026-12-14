@@ -4,7 +4,16 @@ import { ORDER_PHONE_WHATSAPP } from '../data/seedMenu';
 import { PageView } from '../types';
 
 export function Header() {
-  const { page, navigate, cart, setCartDrawerOpen } = useStore();
+  const {
+    page,
+    navigate,
+    cart,
+    setCartDrawerOpen,
+    orders,
+    setOrderHistoryOpen,
+    setConciergeModalOpen,
+    setHandi3DModalOpen,
+  } = useStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const totalQty = cart.reduce((s, item) => s + item.qty, 0);
@@ -17,7 +26,6 @@ export function Header() {
     { label: 'Admin', target: 'admin' },
   ];
 
-  // Dish detail contextual header matches Stitch DishDetail design cleanly while staying consistent
   if (page === 'dish-detail') {
     return (
       <header className="sticky top-0 z-40 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant dark:border-dark-outline-variant">
@@ -41,19 +49,39 @@ export function Header() {
             Ruqaiya Kitchen
           </button>
 
-          <button
-            type="button"
-            onClick={() => setCartDrawerOpen(true)}
-            className="inline-flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 transition duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-              shopping_bag
-            </span>
-            <span className="font-body text-label-lg">View Cart</span>
-            <span className="inline-flex items-center justify-center min-w-[20px] h-[20px] px-1 rounded-full bg-light-surface dark:bg-dark-surface text-light-primary dark:text-dark-primary text-label-sm tabular-nums">
-              {totalQty}
-            </span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setHandi3DModalOpen(true)}
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-md border border-champagne-gold/60 text-champagne-gold text-label-sm hover:bg-champagne-gold/15 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-sm">3d_rotation</span>
+              3D Handi
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setConciergeModalOpen(true)}
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-md bg-champagne-gold/15 border border-champagne-gold text-light-primary dark:text-dark-primary text-label-sm hover:bg-champagne-gold/25 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-sm">voice_chat</span>
+              Chef AI
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCartDrawerOpen(true)}
+              className="inline-flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 transition duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                shopping_bag
+              </span>
+              <span className="font-body text-label-lg">View Cart</span>
+              <span className="inline-flex items-center justify-center min-w-[20px] h-[20px] px-1 rounded-full bg-light-surface dark:bg-dark-surface text-light-primary dark:text-dark-primary text-label-sm tabular-nums">
+                {totalQty}
+              </span>
+            </button>
+          </div>
         </div>
       </header>
     );
@@ -85,7 +113,7 @@ export function Header() {
           </div>
         </button>
 
-        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-gutter-xl">
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-gutter-lg lg:gap-gutter-xl">
           {navItems.map((item) => {
             const active = page === item.target;
             return (
@@ -105,24 +133,55 @@ export function Header() {
           })}
         </nav>
 
-        <div className="flex items-center gap-gutter-md shrink-0">
-          <a
-            href={`https://wa.me/${ORDER_PHONE_WHATSAPP}?text=${encodeURIComponent(
-              'Hello Ruqaiya Kitchen, I would like to place an order.'
-            )}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface hover:border-champagne-gold transition duration-state-change whitespace-nowrap shrink-0"
+        <div className="flex items-center gap-gutter-xs sm:gap-gutter-sm shrink-0">
+          {/* 3D Handi Viewer Button */}
+          <button
+            type="button"
+            onClick={() => setHandi3DModalOpen(true)}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-light-outline-variant dark:border-dark-outline-variant hover:border-champagne-gold text-light-on-surface dark:text-dark-on-surface hover:text-champagne-gold transition duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
+            title="Inspect our Handi in interactive 3D"
+          >
+            <span className="material-symbols-outlined text-title-sm text-champagne-gold" aria-hidden="true">
+              3d_rotation
+            </span>
+            <span className="font-body text-label-md">3D Handi</span>
+          </button>
+
+          {/* Gemini AI Culinary Concierge Button */}
+          <button
+            type="button"
+            onClick={() => setConciergeModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-champagne-gold/15 border border-champagne-gold text-light-primary dark:text-dark-primary hover:bg-champagne-gold/25 transition duration-state-change whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+            title="Chat or speak with Chef Ruqaiya AI Concierge"
+          >
+            <span className="material-symbols-outlined text-title-sm text-champagne-gold" aria-hidden="true">
+              voice_chat
+            </span>
+            <span className="font-body text-label-md font-semibold">Chef AI</span>
+          </button>
+
+          {/* My Orders Button */}
+          <button
+            type="button"
+            onClick={() => setOrderHistoryOpen(true)}
+            className="hidden lg:inline-flex items-center gap-gutter-xs px-3 py-2 rounded-md border border-champagne-gold/60 text-light-on-surface dark:text-dark-on-surface hover:border-champagne-gold hover:bg-champagne-gold/10 transition duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
+            title="View your past orders & 1-click re-order"
           >
             <span
-              className="material-symbols-outlined text-title-md text-light-primary dark:text-dark-primary"
+              className="material-symbols-outlined text-title-sm text-champagne-gold"
               aria-hidden="true"
             >
-              chat
+              receipt_long
             </span>
-            <span className="font-body text-label-md">WhatsApp Order</span>
-          </a>
+            <span className="font-body text-label-md">Orders</span>
+            {orders.length > 0 && (
+              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-champagne-gold/20 text-light-primary dark:text-dark-primary text-label-xs font-semibold tabular-nums border border-champagne-gold/40">
+                {orders.length}
+              </span>
+            )}
+          </button>
 
+          {/* Cart Button */}
           <button
             type="button"
             onClick={() => setCartDrawerOpen(true)}
@@ -131,7 +190,7 @@ export function Header() {
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               shopping_bag
             </span>
-            <span className="font-body text-label-lg">Cart</span>
+            <span className="font-body text-label-lg hidden xs:inline">Cart</span>
             <span
               id="header-cart-count"
               className="inline-flex items-center justify-center min-w-[20px] h-[20px] px-1 rounded-full bg-light-surface dark:bg-dark-surface text-light-primary dark:text-dark-primary text-label-sm tabular-nums"
@@ -140,6 +199,7 @@ export function Header() {
             </span>
           </button>
 
+          {/* Mobile hamburger */}
           <button
             type="button"
             aria-label="Toggle mobile navigation"
@@ -175,6 +235,52 @@ export function Header() {
               {item.label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setHandi3DModalOpen(true);
+            }}
+            className="text-left py-2 font-body text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center gap-2 cursor-pointer border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 pt-2"
+          >
+            <span className="material-symbols-outlined text-title-sm text-champagne-gold">
+              3d_rotation
+            </span>
+            Royal Dum Handi 3D Viewer
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setConciergeModalOpen(true);
+            }}
+            className="text-left py-2 font-body text-label-lg text-light-primary dark:text-dark-primary flex items-center gap-2 cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-title-sm text-champagne-gold">
+              voice_chat
+            </span>
+            Chef Ruqaiya AI (Chat &amp; Voice)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setOrderHistoryOpen(true);
+            }}
+            className="text-left py-2 font-body text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center justify-between cursor-pointer"
+          >
+            <span className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-title-sm text-champagne-gold">
+                receipt_long
+              </span>
+              Past Orders &amp; 1-Click Re-Order
+            </span>
+            {orders.length > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-champagne-gold/20 text-light-primary dark:text-dark-primary text-label-xs">
+                {orders.length}
+              </span>
+            )}
+          </button>
         </nav>
       )}
     </header>
@@ -290,7 +396,15 @@ export function Footer() {
 }
 
 export function CartDrawer() {
-  const { cart, cartDrawerOpen, setCartDrawerOpen, updateCartQty, navigate } = useStore();
+  const {
+    cart,
+    cartDrawerOpen,
+    setCartDrawerOpen,
+    updateCartQty,
+    navigate,
+    orders,
+    setOrderHistoryOpen,
+  } = useStore();
 
   if (!cartDrawerOpen) return null;
 
@@ -328,13 +442,28 @@ export function CartDrawer() {
                 <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   Your order bag is empty.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => navigate('menu')}
-                  className="px-4 py-2 rounded-md border border-champagne-gold text-dark-primary text-label-md cursor-pointer"
-                >
-                  Browse Full Menu
-                </button>
+                <div className="flex flex-col gap-2 w-full max-w-xs">
+                  <button
+                    type="button"
+                    onClick={() => navigate('menu')}
+                    className="w-full px-4 py-2.5 rounded-md border border-champagne-gold text-light-primary dark:text-dark-primary text-label-md cursor-pointer hover:bg-champagne-gold/10"
+                  >
+                    Browse Full Menu
+                  </button>
+                  {orders.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCartDrawerOpen(false);
+                        setOrderHistoryOpen(true);
+                      }}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md cursor-pointer hover:opacity-90 font-medium"
+                    >
+                      <span className="material-symbols-outlined text-title-sm">replay</span>
+                      Re-order Past Meal ({orders.length})
+                    </button>
+                  )}
+                </div>
               </div>
             ) : (
               cart.map((item, idx) => (
@@ -392,10 +521,28 @@ export function CartDrawer() {
           <button
             type="button"
             onClick={() => navigate('checkout')}
-            className="w-full py-3 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-center font-body text-label-lg hover:opacity-90 transition duration-state-change cursor-pointer"
+            className="w-full py-3 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-center font-body text-label-lg hover:opacity-90 transition duration-state-change cursor-pointer shadow-xs"
           >
             Proceed to Checkout
           </button>
+          {orders.length > 0 && (
+            <div className="flex items-center justify-between text-body-xs text-light-on-surface-variant dark:text-dark-on-surface-variant pt-1 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+              <button
+                type="button"
+                onClick={() => {
+                  setCartDrawerOpen(false);
+                  setOrderHistoryOpen(true);
+                }}
+                className="inline-flex items-center gap-1 hover:text-light-primary dark:hover:text-dark-primary underline cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-sm text-champagne-gold">
+                  receipt_long
+                </span>
+                Past Orders ({orders.length}) &amp; 1-Click Re-order
+              </button>
+              <span className="font-mono text-champagne-gold">Ruqaiya Kitchen</span>
+            </div>
+          )}
         </div>
       </aside>
     </div>

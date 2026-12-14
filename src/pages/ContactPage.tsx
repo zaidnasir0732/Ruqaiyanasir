@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { useStore } from '../context/StoreContext';
-import { OperationType, db, handleFirestoreError } from '../firebase';
 
 const PHONE_REGEX = /^(\+91[-\s]?)?[6-9]\d{9}$/;
 
@@ -16,7 +14,7 @@ function formatTime12h(hhmm: string): string {
 }
 
 export function ContactPage() {
-  const { kitchenSettings, showToast } = useStore();
+  const { kitchenSettings, addInquiry, showToast } = useStore();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
@@ -24,7 +22,7 @@ export function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
@@ -46,25 +44,18 @@ export function ContactPage() {
     }
 
     setSubmitting(true);
-    const id = `inq_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    try {
-      await setDoc(doc(db, 'inquiries', id), {
-        name: cleanName.slice(0, 120),
-        phone: cleanPhone.slice(0, 24),
-        message: cleanMessage.slice(0, 1000),
-        status: 'New',
-        createdAt: serverTimestamp(),
-      });
-      setSubmitted(true);
-      setName('');
-      setPhone('');
-      setMessage('');
-      showToast('Inquiry received by Ruqaiya Kitchen');
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `inquiries/${id}`);
-    } finally {
-      setSubmitting(false);
-    }
+    addInquiry({
+      name: cleanName,
+      phone: cleanPhone,
+      message: cleanMessage,
+      status: 'New',
+    });
+    setSubmitted(true);
+    setName('');
+    setPhone('');
+    setMessage('');
+    setSubmitting(false);
+    showToast('Inquiry received by Ruqaiya Kitchen');
   };
 
   return (
